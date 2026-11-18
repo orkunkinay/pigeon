@@ -153,7 +153,7 @@ async function run() {
       const s = await sessionList();
       console.log(`Codex shared runtime: connected; ${s.length} live sessions`);
       console.log(
-        'Only sessions loaded in this daemon are controllable. Embedded/private app servers are unsupported.',
+        'Live controls use this shared daemon. Saved conversation can resume explicitly when ownership permits. Embedded/private app servers are unsupported.',
       );
     } catch {
       console.log(
@@ -176,7 +176,7 @@ async function run() {
         );
       } catch {
         console.log(
-          'Slack bot authorization: revoked, expired, or unreachable — check network or rerun setup',
+          'Slack bot authorization: revoked, expired, or unreachable — check network or run pigeon setup --reconnect',
         );
       }
       try {
