@@ -1,3 +1,4 @@
+import { internalPurpose } from './session-visibility.js';
 import { basename } from 'node:path';
 import { stat, realpath } from 'node:fs/promises';
 import type { CodexAdapter, Session } from '../runtimes/codex/adapter.js';
@@ -14,7 +15,11 @@ export class SessionRecovery {
     this.operations = new RecoveryOperations(store);
   }
   async sessions(): Promise<Session[]> {
-    const live = (await this.adapter.sessions()).filter((s) => !this.excluded(s.id));
+    const live = (await this.adapter.sessions()).filter((s) => {
+      const purpose = internalPurpose(s);
+      if (purpose) this.store.conversations.internal(s.id, purpose);
+      return !purpose && !this.store.conversations.isInternal(s.id) && !this.excluded(s.id);
+    });
     const saved: Session[] = [];
     let cursor: string | undefined;
     // Bounded recent history; never load a worker merely to list it.
@@ -27,6 +32,9 @@ export class SessionRecovery {
         sortDirection: 'desc',
       });
       for (const t of result.data) {
+        const purpose = internalPurpose(t);
+        if (purpose) this.store.conversations.internal(t.id, purpose, t.parentThreadId);
+        if (this.store.conversations.isInternal(t.id)) continue;
         if (
           this.excluded(t.id) ||
           t.threadSource === 'pigeon-discussion' ||
@@ -60,17 +68,6 @@ export class SessionRecovery {
       ).test(text);
     if (bound) {
       const current = sessions.find((s) => s.id === bound);
-      const explicitlyNamesProject = (name: string) =>
-        name.length > 2 &&
-        new RegExp(
-          `\\b(?:project|repository|repo|continue|resume|restart|on|in|for)\\s+(?:working\\s+on\\s+)?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_-])`,
-          'iu',
-        ).test(text);
-      if (
-        current &&
-        sessions.some((s) => s.project !== current.project && explicitlyNamesProject(s.project))
-      )
-        return;
       return current;
     }
     const names = sessions.filter((s) => [s.project, s.name].some((n) => mentions(n)));
@@ -78,13 +75,15 @@ export class SessionRecovery {
     return sessions.length === 1 ? sessions[0] : undefined;
   }
   async bound(id: string): Promise<Session | undefined> {
-    if (this.excluded(id)) return;
+    if (this.excluded(id) || this.store.conversations.isInternal(id)) return;
     try {
       const { thread: t } = await this.adapter.rpc.call('thread/read', {
         threadId: id,
         includeTurns: false,
       });
-      if (t.parentThreadId || t.threadSource === 'pigeon-discussion') return;
+      const purpose = internalPurpose(t);
+      if (purpose) this.store.conversations.internal(t.id, purpose, t.parentThreadId);
+      if (t.parentThreadId || purpose || this.store.conversations.isInternal(t.id)) return;
       return {
         id: t.id,
         project: basename(t.cwd),

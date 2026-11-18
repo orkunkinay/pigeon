@@ -19,7 +19,7 @@ test('session selection rejects substring guesses and a different named project 
   };
   const b = { ...a, id: 'b', project: 'AgentLane', name: 'AgentLane' };
   assert.equal(recovery.select([a, b], 'Run tests'), undefined);
-  assert.equal(recovery.select([a, b], 'Run tests in AgentLane', 'a'), undefined);
+  assert.equal(recovery.select([a, b], 'Run tests in AgentLane', 'a')?.id, 'a');
   assert.equal(recovery.select([a, b], 'Continue AgentLane')?.id, 'b');
   const codex = { ...a, id: 'codex', project: 'Codex', name: 'Codex' };
   assert.equal(

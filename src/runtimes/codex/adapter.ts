@@ -8,6 +8,7 @@ export interface Session {
   status: string;
   updatedAt: number;
   source: unknown;
+  threadSource?: string;
 }
 export class CodexAdapter {
   eventSnapshot?: (id: string, metadata: any) => any;
@@ -41,6 +42,7 @@ export class CodexAdapter {
           status: t.status.type,
           updatedAt: t.updatedAt,
           source: t.source,
+          threadSource: t.threadSource,
         });
       } catch {
         /* a session can unload during discovery */
