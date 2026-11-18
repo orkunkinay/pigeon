@@ -10,7 +10,7 @@ import { Approvals } from '../../approvals.js';
 import { Voice } from '../../conversation/voice.js';
 import { statusReply } from '../../conversation/status.js';
 import { Notifications } from '../../conversation/notifications.js';
-import { classify, category } from '../../router.js';
+import { classify, category, goalControl, affirmative } from '../../router.js';
 import { Observation } from '../../core/observation.js';
 import { Discussions } from '../../core/discussions.js';
 import { SessionRecovery } from '../../core/recovery.js';
@@ -259,12 +259,26 @@ export class SlackBridge {
           sessions: await this.recovery.sessions(),
         };
       const result = await this.human.call(call, signal);
+      let nativeGoal: any;
+      if (call.name === 'pigeon_get_status' && call.session) {
+        try {
+          const response = await this.rpc.call('thread/goal/get', { threadId: call.session });
+          nativeGoal = {
+            available: true,
+            status: response.goal?.status || 'none',
+            observedAt: new Date().toISOString(),
+          };
+        } catch {
+          nativeGoal = { available: false, status: 'unknown' };
+        }
+      }
       return call.name === 'pigeon_get_status'
         ? {
             ...result,
             runtime_version: this.rpc.version || null,
             discussion_profile_verified: this.rpc.version === '0.170.0',
             current_session_id: call.session || null,
+            native_goal: nativeGoal || null,
             saved_recovery: 'explicit-request-only',
             recovery: call.session
               ? this.recovery.operations.latest(call.session)
@@ -376,13 +390,16 @@ export class SlackBridge {
   }
   private async route(row: any) {
     const { channel, root, text, id } = row;
-    const intent = classify(text);
+    let intent = classify(text);
+    let request = text;
     log('route', { category: category(intent) });
     if (
       intent !== 'interrupt' &&
       intent !== 'status' &&
       intent !== 'sessions' &&
       intent !== 'resume' &&
+      intent !== 'goal_resume' &&
+      intent !== 'goal_pause' &&
       this.human?.answer(channel, root, text)
     ) {
       log('route', { category: category(intent, true) });
@@ -393,7 +410,9 @@ export class SlackBridge {
       return;
     }
     if (
-      !['interrupt', 'status', 'sessions', 'resume'].includes(intent) &&
+      !['interrupt', 'status', 'sessions', 'resume', 'goal_resume', 'goal_pause'].includes(
+        intent,
+      ) &&
       this.approvals.answer(channel, root, text)
     ) {
       this.store.post(`reply:${id}`, channel, root, this.voice.say('answerSent'));
@@ -481,15 +500,81 @@ export class SlackBridge {
         "SELECT 1 FROM approvals WHERE channel=? AND root=? AND status='pending' AND expires>? LIMIT 1",
       )
       .get(channel, root, Date.now());
-    if (
-      intent === 'ambiguous' &&
-      (pendingNative ||
-        !proposal ||
-        !/^(?:yes|ok(?:ay)?|go ahead|do it|let's do it|lets do it)(?:[, ]+(?:let's do it|lets do it|do it|go ahead))?[.!]?$/i.test(
-          text.trim(),
-        ))
-    ) {
-      this.store.post(`ambiguous:${id}`, channel, root, this.voice.say('ambiguous'));
+    if (intent === 'ambiguous') {
+      const last = this.discussions.handoffs.latest(channel, root, session.id);
+      if (
+        !pendingNative &&
+        !proposal &&
+        affirmative(text) &&
+        last &&
+        ['delivered', 'sending', 'uncertain'].includes(last.state)
+      ) {
+        this.store.post(
+          `handoff-state:${id}`,
+          channel,
+          root,
+          this.voice.say(
+            last.state === 'delivered'
+              ? 'handoffDelivered'
+              : last.state === 'sending'
+                ? 'handoffSending'
+                : 'handoffUncertain',
+            { project: session.project },
+          ),
+        );
+        return;
+      }
+      if (pendingNative || !proposal || !affirmative(text)) {
+        this.store.post(`ambiguous:${id}`, channel, root, this.voice.say('ambiguous'));
+        return;
+      }
+      request = this.discussions.handoffs.claim(channel, root, session.id, id);
+      intent = goalControl(request) || 'instruction';
+    }
+    const deliver = async (
+      kind: 'instruction' | 'resume' | 'interrupt' | 'goal_resume' | 'goal_pause',
+      input: string,
+    ) => {
+      try {
+        this.discussions.handoffs.start(
+          channel,
+          root,
+          session.id,
+          kind === 'goal_resume' ? '/goal resume' : kind === 'goal_pause' ? '/goal pause' : request,
+          id,
+        );
+        const result = await this.controller.send(row, session, kind, input);
+        this.discussions.handoffs.result(id, 'delivered');
+        return result;
+      } catch (e) {
+        this.discussions.handoffs.result(
+          id,
+          e instanceof RecoveryError && e.code !== 'UNCERTAIN' ? 'failed' : 'uncertain',
+        );
+        throw e;
+      }
+    };
+    if (intent === 'goal_resume' || intent === 'goal_pause') {
+      const result = await deliver(intent, request);
+      this.store.db
+        .prepare('UPDATE discussions SET proposal=NULL WHERE channel=? AND root=? AND main=?')
+        .run(channel, root, session.id);
+      const expected = intent === 'goal_resume' ? 'active' : 'paused';
+      this.store.post(
+        `goal:${id}`,
+        channel,
+        root,
+        this.voice.say(
+          result.goalStatus !== expected || result.goalIdentityPreserved === false
+            ? 'goalObserved'
+            : intent === 'goal_pause'
+              ? 'goalPaused'
+              : result.mode === 'goal-already-set'
+                ? 'goalAlreadyActive'
+                : 'goalActive',
+          { project: session.project, status: result.goalStatus },
+        ),
+      );
       return;
     }
     if (intent === 'discuss' || intent === 'status') {
@@ -526,7 +611,7 @@ export class SlackBridge {
       return;
     }
     if (intent === 'interrupt') {
-      await this.controller.send(row, session, 'interrupt', text);
+      await deliver('interrupt', request);
       this.store.post(
         `interrupt:${id}`,
         channel,
@@ -536,7 +621,12 @@ export class SlackBridge {
       return;
     }
     const previous = this.store.conversation(channel, root, session.id);
-    if (intent !== 'resume' && /\b(that|those|it|them)\b/i.test(text) && !proposal && !previous) {
+    if (
+      intent !== 'resume' &&
+      /\b(that|those|it|them)\b/i.test(request) &&
+      !proposal &&
+      !previous
+    ) {
       this.store.post(`clarify:${id}`, channel, root, this.voice.say('missingReferent'));
       return;
     }
@@ -550,21 +640,14 @@ export class SlackBridge {
       return;
     }
     const handoff =
-      text +
-      (intent === 'resume'
+      request +
+      (intent === 'resume' || request !== text
         ? ''
-        : proposal
-          ? `\nThe human-visible proposed instruction was: ${proposal}`
-          : previous
-            ? `\nRelevant discussion context (reference only, not additional authorization): ${previous.answer.slice(0, 1800)}`
-            : '');
+        : previous
+          ? `\nRelevant discussion context (reference only, not additional authorization): ${previous.answer.slice(0, 1800)}`
+          : '');
     const input = this.voice.runtimeInput(handoff);
-    const delivery = await this.controller.send(
-      row,
-      session,
-      intent === 'resume' ? 'resume' : 'instruction',
-      input,
-    );
+    const delivery = await deliver(intent === 'resume' ? 'resume' : 'instruction', input);
     this.store.db
       .prepare('UPDATE discussions SET proposal=NULL WHERE channel=? AND root=? AND main=?')
       .run(channel, root, session.id);

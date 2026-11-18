@@ -13,6 +13,13 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
   const store = new Store(':memory:');
   store.bind('D', 'root', 'original');
   const delivered: string[] = [];
+  const nativeCalls: any[] = [];
+  const goal = {
+    status: 'paused',
+    objective: 'Keep privacy and suite gates',
+    tokenBudget: 8000,
+    createdAt: 1,
+  };
   const session = {
     id: 'original',
     project: 'AgentLane',
@@ -23,6 +30,17 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
     source: 'cli',
   };
   const adapter = {
+    rpc: {
+      async call(method: string, p: any) {
+        nativeCalls.push({ method, p });
+        if (method === 'thread/goal/get') return { goal: { ...goal } };
+        if (method === 'thread/goal/set') {
+          goal.status = p.status;
+          return { goal: { ...goal } };
+        }
+        throw Error('Unexpected native API');
+      },
+    },
     async sessions() {
       return [session];
     },
@@ -47,6 +65,12 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
     () => new Voice(),
   );
   const recovery = {
+    async inspect() {
+      return { loaded: true, blocked: false };
+    },
+    async ensureLoaded() {
+      return { loaded: true, blocked: false };
+    },
     async bound() {
       return session;
     },
@@ -82,7 +106,7 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
   };
   const route = (id: string, text: string) =>
     (SlackBridge.prototype as any).route.call(context, { id, channel: 'D', root: 'root', text });
-  return { store, delivered, adapter, route };
+  return { store, delivered, adapter, route, discussions, goal, nativeCalls };
 }
 test('status followed by unknown failure details queues discussion and never delivers to main', async () => {
   const { store, delivered, route } = setup();
@@ -168,5 +192,61 @@ test('a quoted project and an old agent update cannot reopen session selection i
     assert.equal(delivered.length, 0);
   } finally {
     store.close();
+  }
+});
+
+test('a direct goal resume request changes native state without a fork or ordinary turn', async () => {
+  const f = setup();
+  try {
+    await f.route('goal', 'Can you resume the goal?');
+    assert.equal(f.goal.status, 'active');
+    assert.equal(f.delivered.length, 0);
+    assert.equal(
+      (f.store.db.prepare('SELECT count(*) AS n FROM discussion_jobs').get() as any).n,
+      0,
+    );
+    assert.equal(
+      (f.store.db.prepare('SELECT kind FROM control_actions').get() as any).kind,
+      'goal_resume',
+    );
+    assert.match(f.store.outgoing().at(-1).text, /native goal is active/);
+  } finally {
+    f.store.close();
+  }
+});
+test('Yes please confirms a native goal proposal once instead of asking again', async () => {
+  const f = setup();
+  try {
+    f.discussions.handoffs.offer('D', 'root', 'original', '/goal resume');
+    await f.route('polite', 'Yes please');
+    await f.route('repeat', 'Yes');
+    assert.equal(f.goal.status, 'active');
+    assert.equal(f.nativeCalls.filter((c) => c.method === 'thread/goal/set').length, 1);
+    assert.equal(f.delivered.length, 0);
+    assert.equal(f.discussions.handoffs.latest('D', 'root', 'original').state, 'delivered');
+    assert.equal(
+      (f.store.db.prepare('SELECT count(*) AS n FROM discussion_jobs').get() as any).n,
+      0,
+    );
+  } finally {
+    f.store.close();
+  }
+});
+test('confirmed handoff delivers the canonical instruction, not raw assent or UI boilerplate', async () => {
+  const f = setup();
+  try {
+    f.discussions.handoffs.offer(
+      'D',
+      'root',
+      'original',
+      'Validate the migration without changing constraints.',
+    );
+    await f.route('confirm', 'Yes please');
+    await f.route('repeat', 'Yes');
+    assert.equal(f.delivered.length, 1);
+    assert.match(f.delivered[0], /Validate the migration without changing constraints/);
+    assert.doesNotMatch(f.delivered[0], /Yes please|human-visible proposed instruction/);
+  } finally {
+    f.store.close();
   }
 });

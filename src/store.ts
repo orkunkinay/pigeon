@@ -71,6 +71,14 @@ export class Store {
           )
           .run(channel, root, session);
       if (
+        this.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='handoffs'").get()
+      )
+        this.db
+          .prepare(
+            "UPDATE handoffs SET state='superseded' WHERE channel=? AND root=? AND state='proposed'",
+          )
+          .run(channel, root);
+      if (
         this.db
           .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discussions'")
           .get()

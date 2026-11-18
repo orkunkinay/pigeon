@@ -9,11 +9,33 @@ export type Intent =
   | 'instruction'
   | 'ambiguous'
   | 'discuss'
-  | 'resume';
+  | 'resume'
+  | 'goal_resume'
+  | 'goal_pause';
 export type RouteCategory =
   'DISCUSS' | 'STATUS' | 'INSTRUCT' | 'INTERRUPT' | 'RESUME' | 'APPROVAL_RESPONSE' | 'CLARIFY';
+export function goalControl(text: string): 'goal_resume' | 'goal_pause' | undefined {
+  const t = normalized(text).replace(/^pigeon[, ]+/, '');
+  const slash =
+    /^(?:(?:please|just)\s+)?(?:(?:type|run|execute|send)\s+)?(?:the command\s+)?[`"']?\/goal\s+(resume|pause)[`"']?(?:\s+(?:please|now))?(?:\s+and let it do (?:its|it's) thing)?$/.exec(
+      t,
+    );
+  if (slash) return slash[1] === 'resume' ? 'goal_resume' : 'goal_pause';
+  const natural =
+    /^(?:(?:please|just)\s+)?(?:(?:can|could|would|will) you\s+)?(resume|unpause|pause)\s+(?:(?:the|my|this)\s+)?(?:(?:native|programme|program|current|paused)\s+)*goal(?:\s+(?:please|now|again))?$/.exec(
+      t,
+    );
+  return natural ? (natural[1] === 'pause' ? 'goal_pause' : 'goal_resume') : undefined;
+}
+export function affirmative(text: string) {
+  return /^(?:yes|yep|yeah|ok(?:ay)?|sure|go ahead|do it|let's do it|lets do it)(?:[, ]+(?:please|go ahead|do it|let's do it|lets do it|send it))?[.!]?$/i.test(
+    text.trim(),
+  );
+}
 export function classify(text: string): Intent {
   const t = normalized(text).replace(/^pigeon[, ]+/, '');
+  const native = goalControl(text);
+  if (native) return native;
   if (/^(hey|hi|hello|hola|merhaba)$/.test(t)) return 'status';
   if (
     /^(sessions|projects|list sessions|show sessions|help|what unfinished sessions do i have|what sessions do i have|what sessions are stopped|which ones are stopped|what's still unfinished|what's unfinished|which projects are unfinished)$/.test(
@@ -28,7 +50,7 @@ export function classify(text: string): Intent {
   )
     return 'interrupt';
   if (
-    /^(?:(?:please|okay|ok)[, ]+)*(?:continue|resume|restart|pick up where we left off)(?:\s|[.!,:;]|$)/.test(
+    /^(?:(?:please|okay|ok)[, ]+)*(?:(?:can|could|would|will) you\s+)?(?:continue|resume|restart|pick up where we left off)(?:\s|[.!,:;]|$)/.test(
       t,
     )
   )
@@ -41,7 +63,7 @@ export function classify(text: string): Intent {
     return 'status';
   if (/^(let me know|send me an update|notify me).*(finished|complete|done)$/.test(t))
     return 'watch';
-  if (/^(done|yes|no|approve|deny|ok|okay)$/.test(t)) return 'ambiguous';
+  if (affirmative(text) || /^(done|no|approve|deny)$/.test(t)) return 'ambiguous';
   if (/^(?:don't|do not|never) (?:run|use|spend|change|modify|commit|push|stop|delete)\b/.test(t))
     return 'instruction';
   if (
@@ -67,6 +89,8 @@ export function category(intent: Intent, correlatedResponse = false): RouteCateg
       instruction: 'INSTRUCT',
       interrupt: 'INTERRUPT',
       resume: 'RESUME',
+      goal_resume: 'RESUME',
+      goal_pause: 'INTERRUPT',
       ambiguous: 'CLARIFY',
       sessions: 'CLARIFY',
       watch: 'INSTRUCT',

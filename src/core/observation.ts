@@ -85,6 +85,15 @@ export class Observation {
     const observed = this.store.db
       .prepare('SELECT completed FROM observed WHERE session=?')
       .get(session.id) as any;
+    let goal: any;
+    try {
+      const value = await this.adapter.rpc.call('thread/goal/get', { threadId: session.id });
+      goal = value.goal
+        ? { available: true, status: value.goal.status, updatedAt: value.goal.updatedAt }
+        : { available: true, status: 'none' };
+    } catch {
+      goal = { available: false, status: 'unknown' };
+    }
     return {
       thread,
       boundary:
@@ -93,6 +102,7 @@ export class Observation {
         project: session.project,
         cwd: session.cwd,
         runtimeStatus: thread.status,
+        nativeGoal: goal,
         snapshotAt: new Date().toISOString(),
         observedAt: thread.observedAt ? new Date(thread.observedAt).toISOString() : undefined,
         historyLimited: !!thread.observationLimited,

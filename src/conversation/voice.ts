@@ -81,7 +81,15 @@ const en = {
     'I couldn’t safely answer in the discussion branch. I didn’t send this question to main. Try a status question or ask again.',
   discussionRecovered:
     'The discussion was interrupted. Main was left alone; ask again when you’re ready.',
-  offerHandoff: 'If you want, I can ask Codex to: {instruction}',
+  offerHandoff: 'Want me to send this to {project}? {instruction}',
+  handoffDelivered: 'That request already reached Codex on {project}. I haven’t sent it twice.',
+  handoffSending: 'That request is being delivered to {project}. I haven’t queued another copy.',
+  handoffUncertain: 'I couldn’t confirm the earlier delivery. I haven’t replayed it.',
+  goalActive: '{project}’s native goal is active now.',
+  goalAlreadyActive:
+    '{project}’s native goal is already active. I haven’t sent another resume request.',
+  goalPaused: '{project}’s native goal is paused. An already-running turn may still finish.',
+  goalObserved: 'The native goal request was accepted; it now reports {status}.',
   ambiguous:
     'What should I pass along? Use the buttons for a pending approval, or send a specific instruction.',
   interrupt: 'Asked Codex to stop the current turn on {project}.',
@@ -134,6 +142,14 @@ const en = {
 };
 export type Phrase = keyof typeof en;
 const es: Record<Phrase, string> = {
+  handoffDelivered: 'La solicitud ya llegó a Codex en {project}. No la he enviado dos veces.',
+  handoffSending: 'La solicitud se está enviando a {project}. No he añadido otra copia.',
+  handoffUncertain: 'No pude confirmar la entrega anterior. No la he repetido.',
+  goalActive: 'El objetivo nativo de {project} ya está activo.',
+  goalAlreadyActive:
+    'El objetivo nativo de {project} ya está activo. No he enviado otra solicitud.',
+  goalPaused: 'El objetivo nativo de {project} está pausado. Un turno en curso puede terminar.',
+  goalObserved: 'La solicitud nativa fue aceptada; ahora el objetivo indica {status}.',
   excerptNote: 'Extracto: puedes pedir la respuesta completa.',
   paired: 'Ya estamos conectados. Escribe “sessions” y elige el proyecto.',
   choose: '¿De qué proyecto hablamos? Elige uno; este hilo seguirá conectado.',
@@ -217,6 +233,13 @@ const es: Record<Phrase, string> = {
   drySuccess: 'Aburrido, en el buen sentido.',
 };
 const tr: Record<Phrase, string> = {
+  handoffDelivered: 'İstek {project} üzerindeki Codex’e zaten ulaştı. İkinci kez göndermedim.',
+  handoffSending: 'İstek {project} oturumuna iletiliyor. Başka kopya eklemedim.',
+  handoffUncertain: 'Önceki teslimatı doğrulayamadım. Tekrarlamadım.',
+  goalActive: '{project} yerel hedefi şimdi etkin.',
+  goalAlreadyActive: '{project} yerel hedefi zaten etkin. Başka bir devam isteği göndermedim.',
+  goalPaused: '{project} yerel hedefi duraklatıldı. Devam eden tur yine de bitebilir.',
+  goalObserved: 'Yerel hedef isteği kabul edildi; mevcut durum {status}.',
   excerptNote: 'Alıntı — istersen yanıtın tamamını sorabilirsin.',
   paired: 'Bağlandık. “sessions” yazıp konuşmak istediğin projeyi seçebilirsin.',
   choose: 'Hangi projeden bahsediyoruz? Aşağıdan seç; bu başlık bağlı kalacak.',
