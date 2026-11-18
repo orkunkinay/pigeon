@@ -69,6 +69,16 @@ const en = {
   recoveryAlready: 'That recovery is already accepted. I haven’t started it again.',
   recoveryWorking: '{project} is already working. I haven’t added another continuation.',
   questionDelivered: 'I’ve passed your question to Codex on {project}. Waiting for its reply.',
+  nativeClosedUnknown:
+    'Codex closed this request. Its API does not report which answer won. Replies here will not start new work.',
+  nativeUncertain:
+    'There is no confirmed acceptance for this response. I will not resend it or treat replies here as new work.',
+  nativeUnavailable:
+    'This request is no longer answerable here. No response was sent. Use the project conversation for new instructions.',
+  nativeUseControls:
+    'Use this request’s buttons in Slack or its original Codex controls. Text here cannot grant permission.',
+  nativeInvalid:
+    'That response does not match the original question. Nothing was submitted; choose one of its options or answer in Codex.',
   answerSent: 'Your answer is with Codex.',
   humanReplySaved: 'Got it — saved your reply for Codex.',
   humanRequestClosed: 'That request is no longer waiting. No response was sent to the agent.',
@@ -142,6 +152,16 @@ const en = {
 };
 export type Phrase = keyof typeof en;
 const es: Record<Phrase, string> = {
+  nativeClosedUnknown:
+    'Codex cerró esta solicitud. Su API no indica qué respuesta ganó. Las respuestas aquí no iniciarán trabajo nuevo.',
+  nativeUncertain:
+    'No hay confirmación de aceptación. No reenviaré la respuesta ni trataré este hilo como una nueva instrucción.',
+  nativeUnavailable:
+    'Esta solicitud ya no se puede responder aquí. No se envió nada. Usa la conversación del proyecto para instrucciones nuevas.',
+  nativeUseControls:
+    'Usa los botones de esta solicitud o los controles originales de Codex. El texto no concede permisos.',
+  nativeInvalid:
+    'La respuesta no coincide con la pregunta original. No envié nada; elige una opción o responde en Codex.',
   handoffDelivered: 'La solicitud ya llegó a Codex en {project}. No la he enviado dos veces.',
   handoffSending: 'La solicitud se está enviando a {project}. No he añadido otra copia.',
   handoffUncertain: 'No pude confirmar la entrega anterior. No la he repetido.',
@@ -233,6 +253,16 @@ const es: Record<Phrase, string> = {
   drySuccess: 'Aburrido, en el buen sentido.',
 };
 const tr: Record<Phrase, string> = {
+  nativeClosedUnknown:
+    'Codex bu isteği kapattı. API hangi yanıtın kazandığını bildirmiyor. Buradaki yanıtlar yeni iş başlatmaz.',
+  nativeUncertain:
+    'Yanıtın kabul edildiği doğrulanmadı. Yeniden göndermeyeceğim ve bu yanıtı yeni talimat saymayacağım.',
+  nativeUnavailable:
+    'Bu istek artık buradan yanıtlanamaz. Yanıt gönderilmedi. Yeni talimatlar için proje konuşmasını kullan.',
+  nativeUseControls:
+    'Bu isteğin düğmelerini veya Codex kontrollerini kullan. Metin yanıtı izin vermez.',
+  nativeInvalid:
+    'Yanıt asıl soruyla eşleşmiyor. Bir şey gönderilmedi; seçeneklerden birini seç veya Codex üzerinden yanıtla.',
   handoffDelivered: 'İstek {project} üzerindeki Codex’e zaten ulaştı. İkinci kez göndermedim.',
   handoffSending: 'İstek {project} oturumuna iletiliyor. Başka kopya eklemedim.',
   handoffUncertain: 'Önceki teslimatı doğrulayamadım. Tekrarlamadım.',

@@ -1,5 +1,6 @@
 import { Voice } from './conversation/voice.js';
-import { randomUUID } from 'node:crypto';
+import { validateNativeResponse } from './core/requests/validation.js';
+import { createHash, randomUUID } from 'node:crypto';
 import { Store } from './store.js';
 import { CodexRpc, type RpcMessage } from './runtimes/codex/rpc.js';
 export const supportedRequests = new Set([
@@ -12,9 +13,118 @@ export class Approvals {
     private store: Store,
     private rpc: CodexRpc,
     private voice: () => Voice = () => new Voice(),
-  ) {}
+  ) {
+    store.db.exec(`CREATE TABLE IF NOT EXISTS native_messages(
+      token TEXT PRIMARY KEY,origin_root TEXT,ts TEXT,desired INTEGER DEFAULT 0,edited INTEGER DEFAULT 0,
+      turn_id TEXT,item_id TEXT,identity TEXT,updated INTEGER);
+      CREATE TABLE IF NOT EXISTS native_roots(channel TEXT,root TEXT,session TEXT,token TEXT,PRIMARY KEY(channel,root));
+      INSERT OR IGNORE INTO native_roots SELECT channel,root,session,token FROM approvals WHERE root<>'' AND NOT EXISTS(SELECT 1 FROM native_messages n WHERE n.token=approvals.token);
+      INSERT OR IGNORE INTO native_messages(token,origin_root,ts,updated)
+        SELECT a.token,a.root,e.ts,e.created FROM approvals a JOIN conversation_events e ON e.id='approval:'||a.token WHERE e.ts IS NOT NULL;
+      UPDATE approvals SET status='uncertain',params=NULL WHERE status IN ('responded','submitting','submitted_unknown');
+      UPDATE approvals SET status='disconnected',params=NULL WHERE status='pending';`);
+    store.db.exec(`UPDATE native_messages SET desired=desired+1`);
+  }
+  private change(token: string, status: string, expected?: string) {
+    const changed = this.store.db
+      .prepare(
+        'UPDATE approvals SET status=?,params=NULL WHERE token=? AND (? IS NULL OR status=?)',
+      )
+      .run(status, token, expected || null, expected || null);
+    if (!changed.changes) return;
+    this.store.db
+      .prepare('UPDATE native_messages SET desired=desired+1,updated=? WHERE token=?')
+      .run(Date.now(), token);
+  }
+  private describe(status: string) {
+    return this.voice().say(
+      status === 'closed_unknown'
+        ? 'nativeClosedUnknown'
+        : ['submitting', 'submitted_unknown', 'uncertain'].includes(status)
+          ? 'nativeUncertain'
+          : 'nativeUnavailable',
+    );
+  }
+  status(token: string) {
+    const row = this.store.db
+      .prepare('SELECT status FROM approvals WHERE token=?')
+      .get(token) as any;
+    return {
+      status: row?.status || 'unavailable',
+      authority: 'codex',
+      accepted: null,
+      winner: null,
+    };
+  }
+  posted(token: string, ts: string) {
+    const row = this.store.db.prepare('SELECT * FROM approvals WHERE token=?').get(token) as any;
+    if (!row) return;
+    const queued = this.store.db
+      .prepare('SELECT text FROM outbox WHERE id=?')
+      .get(`approval:${token}`) as any;
+    this.store.db.prepare('UPDATE native_messages SET ts=? WHERE token=?').run(ts, token);
+    this.store.db.prepare('UPDATE approvals SET root=? WHERE token=?').run(ts, token);
+    this.store.db
+      .prepare('INSERT OR IGNORE INTO native_roots VALUES(?,?,?,?)')
+      .run(row.channel, ts, row.session, token);
+    this.store.bind(row.channel, ts, row.session);
+    this.store.conversations.record({
+      id: `native-root:${token}`,
+      channel: row.channel,
+      root: ts,
+      session: row.session,
+      source: 'pigeon',
+      text: queued?.text || 'Native human request',
+      state: 'delivered',
+      ts,
+    });
+    if (row.status !== 'pending')
+      this.store.db
+        .prepare('UPDATE native_messages SET desired=desired+1 WHERE token=?')
+        .run(token);
+  }
+  edits(): any[] {
+    return (
+      this.store.db
+        .prepare(
+          `SELECT n.token,n.ts,n.desired,a.channel,a.status FROM native_messages n JOIN approvals a USING(token) WHERE n.ts IS NOT NULL AND n.desired>n.edited ORDER BY n.updated LIMIT 10`,
+        )
+        .all() as any[]
+    ).map((r) => ({ ...r, text: this.describe(r.status) }));
+  }
+  edited(token: string, version: number) {
+    this.store.db
+      .prepare('UPDATE native_messages SET edited=MAX(edited,?) WHERE token=?')
+      .run(version, token);
+  }
+  private reconcileAt = 0;
+  async reconcile() {
+    if (!this.rpc.connected || Date.now() < this.reconcileAt) return;
+    this.reconcileAt = Date.now() + 15000;
+    for (const row of this.store.db
+      .prepare(
+        `SELECT a.token,a.session,n.turn_id FROM approvals a JOIN native_messages n USING(token) WHERE a.status IN ('uncertain','disconnected','submitted_unknown') ORDER BY n.updated LIMIT 4`,
+      )
+      .all() as any[]) {
+      try {
+        const { thread } = await this.rpc.call('thread/read', {
+          threadId: row.session,
+          includeTurns: true,
+        });
+        const turn = thread.turns?.find((t: any) => t.id === row.turn_id);
+        if (turn && turn.status !== 'inProgress') this.change(row.token, 'closed_unknown');
+      } catch {
+        /* No receipt or missing history is not a winner. Never replay. */
+      }
+    }
+  }
   disconnect() {
-    this.store.invalidateApprovals();
+    for (const row of this.store.db
+      .prepare(
+        "SELECT token FROM approvals WHERE status IN ('pending','submitting','submitted_unknown')",
+      )
+      .all() as any[])
+      this.change(row.token, 'disconnected');
     this.generation = randomUUID();
   }
   receive(m: RpcMessage) {
@@ -37,7 +147,7 @@ export class Approvals {
 
     if (
       this.store.db
-        .prepare("SELECT token FROM approvals WHERE generation=? AND rpc_id=? AND status='pending'")
+        .prepare('SELECT token FROM approvals WHERE generation=? AND rpc_id=? ')
         .get(this.generation, JSON.stringify(m.id))
     )
       return;
@@ -109,7 +219,23 @@ export class Approvals {
           text: this.voice().say('localApproval'),
         },
       });
-    this.store.post(`approval:${token}`, target.channel, target.root, text, blocks);
+    const identity = createHash('sha256')
+      .update(JSON.stringify([m.method, p.threadId, p.turnId, p.itemId, p]))
+      .digest('hex');
+    for (const prior of this.store.db
+      .prepare(
+        `SELECT a.token FROM approvals a JOIN native_messages n USING(token) WHERE n.identity=? AND a.generation<>? AND a.status IN ('pending','uncertain','disconnected','submitted_unknown')`,
+      )
+      .all(identity, this.generation) as any[])
+      this.change(prior.token, 'superseded');
+    this.store.db
+      .prepare(
+        'INSERT INTO native_messages(token,origin_root,turn_id,item_id,identity,updated) VALUES(?,?,?,?,?,?)',
+      )
+      .run(token, target.root, p.turnId || null, p.itemId || null, identity, Date.now());
+    // Each request owns a top-level Slack thread. A late answer cannot become new work.
+    this.store.db.prepare("UPDATE approvals SET root='' WHERE token=?").run(token);
+    this.store.post(`approval:${token}`, target.channel, '', text, blocks);
   }
   private commandText(p: any) {
     return this.voice().say('commandApproval', {
@@ -118,66 +244,112 @@ export class Approvals {
       reason: p.reason || 'not supplied',
     });
   }
-  resolved(id: unknown) {
-    this.store.db
+  resolved(id: unknown, session?: string) {
+    for (const row of this.store.db
       .prepare(
-        "UPDATE approvals SET status='resolved',params=NULL WHERE generation=? AND rpc_id=? AND status='pending'",
+        `SELECT token FROM approvals WHERE generation=? AND rpc_id=? AND (? IS NULL OR session=?) AND status IN ('pending','submitting','submitted_unknown','uncertain')`,
       )
-      .run(this.generation, JSON.stringify(id));
+      .all(this.generation, JSON.stringify(id), session || null, session || null) as any[])
+      this.change(row.token, 'closed_unknown');
   }
-  resolve(token: string, channel: string, root: string, decision: 'accept' | 'decline') {
+  submit(token: string, channel: string, root: string, result: unknown) {
     const row = this.store.db
       .prepare(
         "SELECT * FROM approvals WHERE token=? AND channel=? AND root=? AND generation=? AND status='pending' AND expires>?",
       )
       .get(token, channel, root, this.generation, Date.now()) as any;
-    if (!row || !this.rpc.connected)
-      throw new Error('This request expired, disconnected, or was already resolved. Check Codex.');
+    if (!row || !this.rpc.connected || this.store.binding(channel, root) !== row.session)
+      throw Error('This request expired, disconnected, or was already closed.');
     const p = JSON.parse(row.params);
-    if (row.method !== 'item/commandExecution/requestApproval')
-      throw new Error('Wrong request type');
+    validateNativeResponse(row.method, p, result);
     if (
-      decision === 'accept' &&
+      (result as any).decision === 'accept' &&
       (!p.command ||
         p.command.length >= 2200 ||
         p._pigeonCanApprove !== true ||
-        p.additionalPermissions ||
-        (p.availableDecisions && !p.availableDecisions.includes('accept')))
+        p.additionalPermissions)
     )
-      throw new Error('Review this request in Codex.');
-    // Claim before send: a crash gives uncertainty rather than replayable authority.
-    this.store.db
-      .prepare(
-        "UPDATE approvals SET status='responded',params=NULL WHERE token=? AND status='pending'",
-      )
+      throw Error('Review this request in Codex.');
+    // A local one-use claim only prevents duplicate Slack submissions. Codex arbitrates the winner.
+    const claimed = this.store.db
+      .prepare("UPDATE approvals SET status='submitting' WHERE token=? AND status='pending'")
       .run(token);
-    this.rpc.respond(JSON.parse(row.rpc_id), { decision });
+    if (claimed.changes !== 1) throw Error('This request has already been submitted.');
+    try {
+      this.rpc.respond(JSON.parse(row.rpc_id), result);
+      // Raw JSON-RPC responses have no acceptance acknowledgement in stock Codex.
+      this.change(token, 'submitted_unknown', 'submitting');
+    } catch {
+      this.change(token, 'uncertain', 'submitting');
+    }
+    return this.status(token);
   }
+  resolve(token: string, channel: string, root: string, decision: 'accept' | 'decline') {
+    if (!['accept', 'decline'].includes(decision)) throw Error('Invalid decision');
+    const row = this.store.db
+      .prepare('SELECT params FROM approvals WHERE token=?')
+      .get(token) as any;
+    const p = row?.params ? JSON.parse(row.params) : null;
+    const selected =
+      decision === 'decline' &&
+      p?.availableDecisions &&
+      !p.availableDecisions.includes('decline') &&
+      p.availableDecisions.includes('cancel')
+        ? 'cancel'
+        : decision;
+    return this.submit(token, channel, root, { decision: selected });
+  }
+  /** Dedicated request roots consume every reply, including late instructions and status words. */
   answer(channel: string, root: string, text: string): boolean {
     const rows = this.store.db
       .prepare(
-        "SELECT * FROM approvals WHERE channel=? AND root=? AND generation=? AND status='pending' AND method='item/tool/requestUserInput' AND expires>?",
+        'SELECT * FROM approvals WHERE channel=? AND root=? ORDER BY expires DESC,rowid DESC',
       )
-      .all(channel, root, this.generation, Date.now()) as any[];
-    if (!rows.length) return false;
-    if (rows.length !== 1) throw new Error('Several questions are pending. Answer them in Codex.');
-    const row = rows[0],
-      p = JSON.parse(row.params);
-    if (p.questions.length !== 1)
-      throw new Error('This request has multiple questions. Answer them in Codex.');
-    this.store.db
-      .prepare("UPDATE approvals SET status='responded',params=NULL WHERE token=?")
-      .run(row.token);
-    this.rpc.respond(JSON.parse(row.rpc_id), {
-      answers: { [p.questions[0].id]: { answers: [text] } },
-    });
+      .all(channel, root) as any[];
+    if (!rows.length) {
+      if (
+        !this.store.db
+          .prepare('SELECT 1 FROM native_roots WHERE channel=? AND root=?')
+          .get(channel, root)
+      )
+        return false;
+      this.store.post(`native-closed:${randomUUID()}`, channel, root, this.describe('expired'));
+      return true;
+    }
+    const row = rows[0];
+    const reply = (message: string) =>
+      this.store.post(`native-reply:${randomUUID()}`, channel, root, message);
+    if (
+      row.status !== 'pending' ||
+      row.generation !== this.generation ||
+      row.expires <= Date.now() ||
+      this.store.binding(channel, root) !== row.session
+    ) {
+      reply(this.describe(row.status));
+      return true;
+    }
+    if (
+      rows.filter((r) => r.status === 'pending' && r.generation === this.generation).length !== 1 ||
+      row.method !== 'item/tool/requestUserInput'
+    ) {
+      reply(this.voice().say('nativeUseControls'));
+      return true;
+    }
+    try {
+      const p = JSON.parse(row.params);
+      this.submit(row.token, channel, root, {
+        answers: { [p.questions[0].id]: { answers: [text] } },
+      });
+      reply(this.describe(this.status(row.token).status));
+    } catch {
+      reply(this.voice().say('nativeInvalid'));
+    }
     return true;
   }
   expire() {
-    this.store.db
-      .prepare(
-        "UPDATE approvals SET status='expired',params=NULL WHERE status='pending' AND expires<?",
-      )
-      .run(Date.now());
+    for (const row of this.store.db
+      .prepare("SELECT token FROM approvals WHERE status='pending' AND expires<=?")
+      .all(Date.now()) as any[])
+      this.change(row.token, 'expired');
   }
 }

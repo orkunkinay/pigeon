@@ -150,7 +150,7 @@ export class SessionRecovery {
         : undefined);
     const pendingNative = this.store.db
       .prepare(
-        "SELECT count(*) AS n FROM approvals WHERE session=? AND status='pending' AND expires>?",
+        "SELECT count(*) AS n FROM approvals WHERE session=? AND status IN ('pending','submitting','submitted_unknown','uncertain','disconnected') AND expires>?",
       )
       .get(session.id, Date.now()) as any;
     const hasHuman = this.store.db

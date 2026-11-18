@@ -12,7 +12,16 @@ function fixture() {
     connected: true,
     respond: (id: any, result: any) => sent.push({ id, result }),
   });
-  return { store, sent, approvals: new Approvals(store, rpc as any) };
+  const approvals = new Approvals(store, rpc as any);
+  const receive = approvals.receive.bind(approvals);
+  approvals.receive = (m) => {
+    receive(m);
+    const row = store.db
+      .prepare('SELECT token FROM approvals ORDER BY rowid DESC LIMIT 1')
+      .get() as any;
+    if (row) approvals.posted(row.token, 'root');
+  };
+  return { store, sent, approvals };
 }
 const req = {
   id: 9,
