@@ -45,12 +45,38 @@ try {
     env: { ...process.env, PIGEON_HOME: state },
   });
   assert.match(survives.stdout, /Pigeon/);
+  const stagedDist = resolve(stableCli, '..');
+  await exec(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+    import assert from 'node:assert/strict';
+    const {Store}=await import(${JSON.stringify(join(stagedDist, 'store.js'))});
+    const {SessionRecovery}=await import(${JSON.stringify(join(stagedDist, 'core/recovery.js'))});
+    let calls=0;const store=new Store(${JSON.stringify(join(state, 'recovery-check.sqlite'))});
+    const manager=new SessionRecovery({rpc:{call(){calls++;throw Error('No automatic execution allowed');}}},()=>false,store);
+    assert.ok(store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='recovery_operations'").get());
+    assert.equal(manager.operations.diagnostics().length,0);assert.equal(calls,0);store.close();
+  `,
+    ],
+    { env: { ...process.env, PIGEON_HOME: state } },
+  );
+  const recoverySkill = await readFile(
+    join(stagedDist, 'agent/skill/references/recovery.md'),
+    'utf8',
+  );
+  assert.match(recoverySkill, /uncertain|Unconfirmed/);
   const result = {
     date: new Date().toISOString(),
     node: process.version,
     cleanPrefixInstall: true,
     cliHelp: true,
     immutableRuntimeSurvivedSourceDeletion: true,
+    recoverySchemaInitialized: true,
+    noExecutionOnInitialization: true,
+    recoverySkillPackaged: true,
     totalInstallAndStageMs: Math.round(performance.now() - started),
     tarballBytes: (await stat(tar)).size,
   };

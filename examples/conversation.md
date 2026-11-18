@@ -26,10 +26,12 @@ Authentication assistance and native approvals remain separate. A correlated “
 reports a human action; the original agent must verify the provider's resulting state.
 Typing “yes” in ordinary discussion never substitutes for a native approval control.
 
-**You:** What happened to AgentLane? Don’t resume anything yet.  
+**You:** What happened to AgentLane? Don’t resume anything yet.
+
 Pigeon discusses the available history; main stays stopped.
 
-**You:** Okay, continue.  
+**You:** Okay, continue.
+
 Pigeon verifies pending requests and project state, resumes the original conversation,
 and sends one reconciled continuation. An immediate “Continue it” joins that operation
 rather than creating another turn. An unconfirmed dispatch is never replayed.

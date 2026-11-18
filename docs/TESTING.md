@@ -58,7 +58,7 @@ npm run build
 npm pack
 ```
 
-The local suite currently has 78 tests, including a real Unix WebSocket fixture,
+The local suite currently has 79 tests, including a real Unix WebSocket fixture,
 out-of-order RPC response correlation, disconnect failure, crash recovery, expired
 queues, durable Unicode chunking, actual ingress authorization, secret-input exclusion,
 and one-use approval controls. CI is configured; no remote CI run has occurred.
@@ -139,7 +139,7 @@ tests. No physical Mac sleep, reboot, or Codex-daemon restart certification is c
 
 ## Session Recovery Manager verification
 
-Current suite: **78 local tests**. Native recovery tests use daemon **0.170.0** and
+Current suite: **79 local tests**. Native recovery tests use daemon **0.170.0** and
 its matching official app-server binary. No production daemon or unrelated worker
 was terminated. [Recovery guarantees](RECOVERY.md) describe the exact state machine.
 
