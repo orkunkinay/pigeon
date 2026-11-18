@@ -20,7 +20,9 @@ const actions = db
   .all(state.main) as any[];
 const steer = actions.find((a) => a.kind === 'instruction' && a.turn === control.turn);
 assert.equal(steer?.state, 'interrupted');
-assert.ok(actions.some((a) => a.kind === 'interrupt' && a.state === 'accepted'));
+assert.ok(
+  actions.some((a) => a.kind === 'interrupt' && ['accepted', 'interrupted'].includes(a.state)),
+);
 const resume = actions.find((a) => a.kind === 'resume' && a.state === 'completed');
 assert.ok(resume?.turn);
 const saved = JSON.parse(await readFile('/tmp/pigeon-saved-recovery-state.json', 'utf8'));

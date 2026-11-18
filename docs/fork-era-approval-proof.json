@@ -1,0 +1,9 @@
+{
+  "date": "2026-11-18T12:20:40.359Z",
+  "main": "01a1ee7d-d2a7-7e90-8c63-37079de6d80c",
+  "requestSeen": true,
+  "completed": true,
+  "requestMethod": "item/commandExecution/requestApproval",
+  "command": "/bin/zsh -lc 'printf PIGEON-APPROVAL-6814'",
+  "turn": "01a1ee9a-1f28-7131-91fe-7da63c8c2dee"
+}
