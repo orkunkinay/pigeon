@@ -1,9 +1,11 @@
+import { Conversations } from './core/conversations.js';
 import { Voice } from './conversation/voice.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, chmodSync } from 'node:fs';
 import { dirname } from 'node:path';
 export class Store {
   readonly db: DatabaseSync;
+  readonly conversations: Conversations;
   constructor(
     path: string,
     private voice: () => Voice = () => new Voice(),
@@ -23,6 +25,7 @@ export class Store {
    CREATE TABLE IF NOT EXISTS progress_notifications(session TEXT PRIMARY KEY, updated INTEGER);
    CREATE TABLE IF NOT EXISTS watches(session TEXT PRIMARY KEY, channel TEXT, root TEXT, turn TEXT);
   `);
+    this.conversations = new Conversations(this.db);
     if (
       !(this.db.prepare('PRAGMA table_info(watches)').all() as any[]).some((c) => c.name === 'turn')
     ) {
@@ -43,7 +46,7 @@ export class Store {
       this.post(`recovery:${row.id}`, row.channel, row.root, this.voice().say('recovered'));
     this.prune();
   }
-  bind(channel: string, root: string, session: string) {
+  bind(channel: string, root: string, session: string, at = Date.now()) {
     if (this.binding(channel, root) !== session) {
       this.db.prepare('DELETE FROM dialogue WHERE channel=? AND root=?').run(channel, root);
       this.db
@@ -77,6 +80,7 @@ export class Store {
           .run(channel, root);
     }
     this.db.prepare('INSERT OR REPLACE INTO bindings VALUES(?,?,?)').run(channel, root, session);
+    this.conversations.bind(channel, root, session, at);
   }
   binding(channel: string, root: string): string | undefined {
     return (
@@ -87,7 +91,9 @@ export class Store {
   }
   targets(session: string): { channel: string; root: string }[] {
     return this.db
-      .prepare('SELECT channel,root FROM bindings WHERE session=? ORDER BY rowid DESC LIMIT 1')
+      .prepare(
+        'SELECT bindings.channel,bindings.root FROM bindings LEFT JOIN conversation_activity USING(channel,root) WHERE session=? ORDER BY COALESCE(conversation_activity.updated,0) DESC,bindings.rowid DESC LIMIT 1',
+      )
       .all(session) as any;
   }
   remember(channel: string, root: string, session: string, question: string, answer: string) {
@@ -142,6 +148,21 @@ export class Store {
       .run(status, status, id);
   }
   post(id: string, channel: string, root: string, text: string, blocks?: unknown[]) {
+    if (!id.startsWith('selector:'))
+      this.conversations.record({
+        id,
+        channel,
+        root,
+        session: this.binding(channel, root),
+        source:
+          id.startsWith('agent:') || id.startsWith('final:')
+            ? 'main'
+            : id.startsWith('discussion:')
+              ? 'discussion'
+              : 'pigeon',
+        text,
+        state: 'queued',
+      });
     const chunks = blocks ? [text.slice(0, 3500)] : text.match(/[\s\S]{1,3500}/gu) || [''];
     for (let n = 0; n < chunks.length; n++)
       this.db
@@ -159,7 +180,9 @@ export class Store {
   }
   expireQueued() {
     const rows = this.db
-      .prepare("SELECT id,channel,root FROM inbox WHERE status='queued' AND created<?")
+      .prepare(
+        "SELECT id,channel,root FROM inbox WHERE status IN ('queued','awaiting_selection') AND created<?",
+      )
       .all(Date.now() - 300000) as any[];
     for (const row of rows) {
       this.state(row.id, 'expired');
@@ -172,7 +195,8 @@ export class Store {
       .prepare('SELECT * FROM outbox WHERE sent=0 ORDER BY created,rowid LIMIT 25')
       .all();
   }
-  sent(id: string) {
+  sent(id: string, ts?: string) {
+    this.conversations.delivered(id, ts);
     this.db.prepare('UPDATE outbox SET sent=1,text=NULL,blocks=NULL WHERE id=?').run(id);
   }
   invalidateApprovals() {

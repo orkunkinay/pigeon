@@ -30,6 +30,21 @@ export class HumanCommunication {
       status TEXT NOT NULL, channel TEXT NOT NULL, root TEXT, response TEXT, expires INTEGER,
       created INTEGER, UNIQUE(session,request_key));
       UPDATE human_requests SET status='uncertain' WHERE status='creating';`);
+    this.repairBindings();
+  }
+  repairBindings() {
+    let count = 0;
+    for (const row of this.store.db
+      .prepare(
+        'SELECT channel,root,MIN(session) AS session,MIN(created) AS created FROM human_requests WHERE root IS NOT NULL GROUP BY channel,root HAVING COUNT(DISTINCT session)=1',
+      )
+      .all() as any[]) {
+      if (!this.store.binding(row.channel, row.root)) {
+        this.store.bind(row.channel, row.root, row.session, row.created);
+        count++;
+      }
+    }
+    return count;
   }
   private row(id: string) {
     return this.store.db.prepare('SELECT * FROM human_requests WHERE id=?').get(id) as
@@ -193,7 +208,17 @@ export class HumanCommunication {
           this.store.db
             .prepare('UPDATE human_requests SET status=?,root=? WHERE id=?')
             .run(notify ? 'delivered' : 'pending', root, id);
-          if (!notify) this.store.bind(channel, root, call.session!);
+          if (!this.store.binding(channel, root)) this.store.bind(channel, root, call.session!);
+          this.store.conversations.record({
+            id: `human-tool:${id}`,
+            channel,
+            root,
+            session: call.session!,
+            source: 'main',
+            text: String(a.message),
+            state: 'delivered',
+            ts: root,
+          });
         } catch {
           this.store.db.prepare("UPDATE human_requests SET status='uncertain' WHERE id=?").run(id);
         }

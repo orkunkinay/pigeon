@@ -61,6 +61,15 @@ export class SlackIngress {
       );
       return;
     }
+    this.store.conversations.record({
+      id: `slack:${eventId}`,
+      channel: event.channel,
+      root: event.thread_ts || event.ts,
+      session: this.store.binding(event.channel, event.thread_ts || event.ts),
+      source: 'human',
+      text: event.text,
+      ts: event.ts,
+    });
     const inserted = this.store.enqueue(
       body.event_id || event.client_msg_id || `${event.channel}:${event.ts}`,
       event.channel,
