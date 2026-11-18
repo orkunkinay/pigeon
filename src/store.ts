@@ -44,8 +44,17 @@ export class Store {
     this.prune();
   }
   bind(channel: string, root: string, session: string) {
-    if (this.binding(channel, root) !== session)
+    if (this.binding(channel, root) !== session) {
       this.db.prepare('DELETE FROM dialogue WHERE channel=? AND root=?').run(channel, root);
+      if (
+        this.db
+          .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discussion_history'")
+          .get()
+      )
+        this.db
+          .prepare('DELETE FROM discussion_history WHERE channel=? AND root=?')
+          .run(channel, root);
+    }
     this.db.prepare('INSERT OR REPLACE INTO bindings VALUES(?,?,?)').run(channel, root, session);
   }
   binding(channel: string, root: string): string | undefined {

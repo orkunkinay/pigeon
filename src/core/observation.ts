@@ -41,6 +41,7 @@ export class Observation {
         text: p.item.text?.slice(0, 4000),
         command: p.item.command?.slice(0, 600),
         aggregatedOutput: p.item.aggregatedOutput?.slice(-5000),
+        changes: p.item.changes?.slice(0, 30).map((c: any) => ({ path: c.path, kind: c.kind })),
       };
       const at = items.findIndex((i: any) => i.id === item.id);
       if (at >= 0) items.splice(at, 1);
@@ -48,7 +49,7 @@ export class Observation {
     }
     const complete = m.method === 'turn/completed';
     this.store.db
-      .prepare('INSERT OR REPLACE INTO observed VALUES(?,?,?,?,?,?,?)')
+      .prepare('INSERT OR REPLACE INTO observed VALUES(?,?,?,?,?,?)')
       .run(
         id,
         turn || old?.turn || null,
@@ -92,7 +93,8 @@ export class Observation {
         project: session.project,
         cwd: session.cwd,
         runtimeStatus: thread.status,
-        observedAt: new Date().toISOString(),
+        snapshotAt: new Date().toISOString(),
+        observedAt: thread.observedAt ? new Date(thread.observedAt).toISOString() : undefined,
         historyLimited: !!thread.observationLimited,
         turns: thread.turns?.slice(-2).map((t: any) => ({
           id: t.id,

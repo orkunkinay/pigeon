@@ -126,3 +126,28 @@ test('delivery is never acknowledged while acceptance is pending or after an RPC
   assert.ok(!store.outgoing().some((r) => r.id === 'delivered:failed'));
   store.close();
 });
+
+test('a casual yes cannot turn an old proposal into execution while a native approval is pending', async () => {
+  const { store, delivered, route } = setup();
+  store.db
+    .prepare('INSERT INTO discussions VALUES(?,?,?,?,?,?,?)')
+    .run('D', 'root', 'original', null, 'context-snapshot', 'Run a benchmark', Date.now());
+  store.db
+    .prepare('INSERT INTO approvals VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(
+      'token',
+      'generation',
+      '1',
+      'original',
+      'D',
+      'root',
+      'item/commandExecution/requestApproval',
+      '{}',
+      'pending',
+      Date.now() + 60000,
+    );
+  await route('yes-while-blocked', 'yes');
+  assert.equal(delivered.length, 0);
+  assert.equal((store.db.prepare('SELECT status FROM approvals').get() as any).status, 'pending');
+  store.close();
+});

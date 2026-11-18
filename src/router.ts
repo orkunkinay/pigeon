@@ -37,13 +37,8 @@ export function classify(text: string): Intent {
   if (/^(let me know|send me an update|notify me).*(finished|complete|done)$/.test(t))
     return 'watch';
   if (/^(done|yes|no|approve|deny|ok|okay)$/.test(t)) return 'ambiguous';
-  // Questions and hypotheses stay in discussion, including questions containing action words.
-  if (
-    /^(?:why|what|which|how|would|could|should|is|are|do you think|maybe|perhaps|suppose|if we)\b/.test(
-      t,
-    )
-  )
-    return 'discuss';
+  if (/^(?:don't|do not|never) (?:run|use|spend|change|modify|commit|push|stop|delete)\b/.test(t))
+    return 'instruction';
   if (
     /^(?:(?:please|okay|ok|yes)[, ]+)*(?:(?:can|could|would) you\s+)?(?:tell codex to|focus on|prioriti[sz]e|commit|run|execute|implement|fix|change|add|remove|delete|benchmark|test|build|deploy|push|use|switch to|try|work on|send me|show me)\b/.test(
       t,

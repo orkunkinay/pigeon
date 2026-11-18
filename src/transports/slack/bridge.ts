@@ -171,7 +171,9 @@ export class SlackBridge {
           randomUUID(),
           body.channel.id,
           root,
-          this.voice.say('connected', { project: selected.project }),
+          selected.status === 'saved'
+            ? this.voice.say('savedSelected', { project: selected.project })
+            : this.voice.say('connected', { project: selected.project }),
         );
       } catch {
         store.post(randomUUID(), body.channel.id, root, this.voice.say('unavailable'));
@@ -206,13 +208,24 @@ export class SlackBridge {
     });
   }
   private schedule(fn: () => Promise<void>) {
-    this.serial = this.serial.then(fn).catch(() => failure('runtime_notification'));
+    this.serial = this.serial.then(fn).catch((e) =>
+      log('runtime_notification', {
+        status: 'failed',
+        kind: e?.name,
+        source:
+          typeof e?.stack === 'string' ? e.stack.split('\n')[1]?.trim().slice(0, 240) : undefined,
+      }),
+    );
   }
   private async notification(m: RpcMessage) {
     const p = m.params;
     if (this.discussions.handle(m)) return;
-    this.observation.record(m);
-    this.controller.observe(m);
+    try {
+      this.observation.record(m);
+      this.controller.observe(m);
+    } catch {
+      failure('observation');
+    } // A telemetry failure must not drop native notifications.
     if (m.method === 'serverRequest/resolved') {
       this.approvals.resolved(p.requestId);
       return;
@@ -297,11 +310,14 @@ export class SlackBridge {
     }
     const bound = this.store.binding(channel, root);
     const sessions = await this.recovery.sessions();
-    const session =
-      this.recovery.select(sessions, text, bound) ||
-      (bound ? await this.recovery.bound(bound) : undefined);
+    if (bound && !sessions.some((s) => s.id === bound)) {
+      const remembered = await this.recovery.bound(bound);
+      if (remembered) sessions.push(remembered);
+    }
+    const session = this.recovery.select(sessions, text, bound);
     if (!session) {
-      if (bound) this.store.post(`stale:${id}`, channel, root, this.voice.say('stale'));
+      if (bound && sessions.some((s) => s.id === bound)) await this.choose(channel, root);
+      else if (bound) this.store.post(`stale:${id}`, channel, root, this.voice.say('stale'));
       else await this.choose(channel, root);
       return;
     }
@@ -311,7 +327,7 @@ export class SlackBridge {
         `saved-status:${id}`,
         channel,
         root,
-        `${session.project} has a saved conversation, but it isn’t running in the shared runtime. Say “continue” to resume it; the old process itself cannot be restored.`,
+        this.voice.say('savedSession', { project: session.project }),
       );
       return;
     }
@@ -329,9 +345,15 @@ export class SlackBridge {
       }
     }
     const proposal = this.discussions.proposal(channel, root, session.id);
+    const pendingNative = this.store.db
+      .prepare(
+        "SELECT 1 FROM approvals WHERE channel=? AND root=? AND status='pending' AND expires>? LIMIT 1",
+      )
+      .get(channel, root, Date.now());
     if (
       intent === 'ambiguous' &&
-      (!proposal ||
+      (pendingNative ||
+        !proposal ||
         !/^(?:yes|ok(?:ay)?|go ahead|do it|let's do it|lets do it)(?:[, ]+(?:let's do it|lets do it|do it|go ahead))?[.!]?$/i.test(
           text.trim(),
         ))
@@ -384,12 +406,7 @@ export class SlackBridge {
     }
     const previous = this.store.conversation(channel, root, session.id);
     if (/\b(that|those|it|them)\b/i.test(text) && !proposal && !previous) {
-      this.store.post(
-        `clarify:${id}`,
-        channel,
-        root,
-        'What should I ask Codex to act on? I don’t have the discussion context for that yet.',
-      );
+      this.store.post(`clarify:${id}`, channel, root, this.voice.say('missingReferent'));
       return;
     }
     if (session.status === 'saved' && intent !== 'resume') {

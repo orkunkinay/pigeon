@@ -69,6 +69,16 @@ const en = {
   answerSent: 'Your answer is with Codex.',
   humanReplySaved: 'Got it — saved your reply for Codex.',
   humanRequestClosed: 'That request is no longer waiting. No response was sent to the agent.',
+  savedSession:
+    '{project} has a saved conversation, but it isn’t loaded in the shared runtime. Say “continue” to try resuming it; a different owner may prevent that.',
+  savedSelected: 'Selected {project}’s saved conversation. Say “continue” to resume its work.',
+  missingReferent:
+    'What should I ask Codex to act on? I don’t have the discussion context for that yet.',
+  discussionUnavailable:
+    'I couldn’t safely answer in the discussion branch. I didn’t send this question to main. Try a status question or ask again.',
+  discussionRecovered:
+    'The discussion was interrupted. Main was left alone; ask again when you’re ready.',
+  offerHandoff: 'If you want, I can ask Codex to: {instruction}',
   ambiguous:
     'What should I pass along? Use the buttons for a pending approval, or send a specific instruction.',
   interrupt: 'Asked Codex to stop the current turn on {project}.',
@@ -135,6 +145,16 @@ const es: Record<Phrase, string> = {
   answerSent: 'Codex ya tiene tu respuesta.',
   humanReplySaved: 'Listo — guardé tu respuesta para Codex.',
   humanRequestClosed: 'Esa solicitud ya no espera una respuesta. No se envió nada al agente.',
+  savedSession:
+    '{project} tiene una conversación guardada, pero no está cargada en el entorno compartido. Di «continúa» para intentar reanudarla; otro proceso podría impedirlo.',
+  savedSelected:
+    'Seleccionada la conversación guardada de {project}. Di «continúa» para reanudar el trabajo.',
+  missingReferent: '¿Sobre qué debería actuar Codex? Aún no tengo el contexto de esa conversación.',
+  discussionUnavailable:
+    'No pude responder de forma segura en la rama de conversación. No envié la pregunta al agente principal. Prueba una consulta de estado o pregunta de nuevo.',
+  discussionRecovered:
+    'Se interrumpió la conversación. El agente principal siguió intacto; pregunta de nuevo cuando quieras.',
+  offerHandoff: 'Si quieres, puedo pedirle a Codex que: {instruction}',
   ambiguous:
     '¿Qué quieres que le pase? Usa los botones para una aprobación pendiente o escribe una instrucción concreta.',
   interrupt: 'He pedido a Codex que detenga el turno actual en {project}.',
@@ -203,6 +223,16 @@ const tr: Record<Phrase, string> = {
   answerSent: 'Yanıtın Codex’e iletildi.',
   humanReplySaved: 'Tamam — yanıtını Codex için kaydettim.',
   humanRequestClosed: 'Bu istek artık yanıt beklemiyor. Aracıya yanıt gönderilmedi.',
+  savedSession:
+    '{project} için kayıtlı bir konuşma var, ancak paylaşılan çalışma ortamında yüklü değil. Yeniden başlatmayı denemek için “devam et” de; başka bir süreç buna engel olabilir.',
+  savedSelected:
+    '{project} projesinin kayıtlı konuşması seçildi. Çalışmaya dönmek için “devam et” de.',
+  missingReferent: 'Codex’ten ne yapmasını istemeliyim? Bunun konuşma bağlamı henüz elimde yok.',
+  discussionUnavailable:
+    'Sohbet dalında güvenli bir yanıt veremedim. Soruyu ana oturuma göndermedim. Durumunu sorabilir veya tekrar deneyebilirsin.',
+  discussionRecovered:
+    'Sohbet kesildi. Ana oturuma dokunmadım; hazır olduğunda tekrar sorabilirsin.',
+  offerHandoff: 'İstersen Codex’ten şunu yapmasını isteyebilirim: {instruction}',
   ambiguous:
     'Neyi iletmemi istersin? Bekleyen onay için düğmeleri kullanabilir veya açık bir talimat yazabilirsin.',
   interrupt: 'Codex’ten {project} projesindeki mevcut turu durdurmasını istedim.',

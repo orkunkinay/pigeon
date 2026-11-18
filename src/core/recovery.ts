@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { stat } from 'node:fs/promises';
+import { stat, realpath } from 'node:fs/promises';
 import type { CodexAdapter, Session } from '../runtimes/codex/adapter.js';
 export class SessionRecovery {
   constructor(
@@ -43,10 +43,19 @@ export class SessionRecovery {
     return [...live, ...saved];
   }
   select(sessions: Session[], text: string, bound?: string) {
-    if (bound) return sessions.find((s) => s.id === bound);
-    const names = sessions.filter((s) =>
-      [s.project, s.name].some((n) => n.length > 2 && text.toLowerCase().includes(n.toLowerCase())),
-    );
+    const mentions = (name: string) =>
+      name.length > 2 &&
+      new RegExp(
+        `(?<![\\p{L}\\p{N}_-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_-])`,
+        'iu',
+      ).test(text);
+    if (bound) {
+      const current = sessions.find((s) => s.id === bound);
+      if (current && sessions.some((s) => s.project !== current.project && mentions(s.project)))
+        return;
+      return current;
+    }
+    const names = sessions.filter((s) => [s.project, s.name].some((n) => mentions(n)));
     if (names.length) return names.length === 1 ? names[0] : undefined;
     return sessions.length === 1 ? sessions[0] : undefined;
   }
@@ -72,6 +81,7 @@ export class SessionRecovery {
     }
   }
   async resume(session: Session, text: string, messageId: string) {
+    const expectedDirectory = await realpath(session.cwd);
     if (!(await stat(session.cwd)).isDirectory())
       throw Error('The project directory is unavailable; nothing was resumed.');
     const current = (await this.adapter.sessions()).find((s) => s.id === session.id);
@@ -80,7 +90,10 @@ export class SessionRecovery {
         threadId: session.id,
         excludeTurns: true,
       });
-      if (resumed.thread.id !== session.id || resumed.thread.cwd !== session.cwd)
+      if (
+        resumed.thread.id !== session.id ||
+        (await realpath(resumed.thread.cwd)) !== expectedDirectory
+      )
         throw Error('Runtime identity changed; no execution was requested.');
     }
     return this.adapter.deliver(
