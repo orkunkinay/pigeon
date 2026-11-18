@@ -49,7 +49,7 @@ export class RecoveryOperations {
     if (
       prior &&
       (['EXECUTING', 'UNCERTAIN'].includes(prior.state) ||
-        (['COMPLETED'].includes(prior.state) && Date.now() - prior.created < 30000))
+        (['COMPLETED'].includes(prior.state) && Date.now() - prior.updated < 30000))
     )
       return prior;
     try {

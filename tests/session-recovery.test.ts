@@ -21,6 +21,15 @@ test('session selection rejects substring guesses and a different named project 
   assert.equal(recovery.select([a, b], 'Run tests'), undefined);
   assert.equal(recovery.select([a, b], 'Run tests in AgentLane', 'a'), undefined);
   assert.equal(recovery.select([a, b], 'Continue AgentLane')?.id, 'b');
+  const codex = { ...a, id: 'codex', project: 'Codex', name: 'Codex' };
+  assert.equal(
+    recovery.select(
+      [a, b, codex],
+      'Continue my last Codex session. For this disposable test, inspect the artifact.',
+      'b',
+    )?.id,
+    'b',
+  );
 });
 test('recovery accepts canonical aliases but rejects a changed project before execution', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pigeon-paths-'));
@@ -61,7 +70,9 @@ test('recovery accepts canonical aliases but rejects a changed project before ex
     await recovery.resume(session, 'Continue', 'first');
     assert.equal(delivered, 1);
     recovery.operations.transition('first', 'COMPLETED');
-    recovery.operations.store.db.prepare('UPDATE recovery_operations SET created=0').run();
+    recovery.operations.store.db
+      .prepare('UPDATE recovery_operations SET created=0,updated=0')
+      .run();
     target = await realpath(other);
     await assert.rejects(recovery.resume(session, 'Continue', 'second'), /identity changed/);
     assert.equal(delivered, 1);

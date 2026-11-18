@@ -22,6 +22,7 @@ export class SessionRecovery {
       const result = await this.adapter.rpc.call('thread/list', {
         limit: 50,
         cursor,
+        sourceKinds: ['cli', 'vscode', 'exec', 'appServer', 'unknown'],
         sortKey: 'updated_at',
         sortDirection: 'desc',
       });
@@ -59,7 +60,16 @@ export class SessionRecovery {
       ).test(text);
     if (bound) {
       const current = sessions.find((s) => s.id === bound);
-      if (current && sessions.some((s) => s.project !== current.project && mentions(s.project)))
+      const explicitlyNamesProject = (name: string) =>
+        name.length > 2 &&
+        new RegExp(
+          `\\b(?:project|repository|repo|continue|resume|restart|on|in|for)\\s+(?:working\\s+on\\s+)?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_-])`,
+          'iu',
+        ).test(text);
+      if (
+        current &&
+        sessions.some((s) => s.project !== current.project && explicitlyNamesProject(s.project))
+      )
         return;
       return current;
     }
