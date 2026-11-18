@@ -209,6 +209,11 @@ export class HumanCommunication {
             .prepare('UPDATE human_requests SET status=?,root=? WHERE id=?')
             .run(notify ? 'delivered' : 'pending', root, id);
           if (!this.store.binding(channel, root)) this.store.bind(channel, root, call.session!);
+          this.store.db
+            .prepare(
+              'INSERT OR REPLACE INTO conversation_sync(channel,root,session,updated,cursor) VALUES(?,?,?,?,NULL)',
+            )
+            .run(channel, root, call.session!, Date.now());
           this.store.conversations.record({
             id: `human-tool:${id}`,
             channel,

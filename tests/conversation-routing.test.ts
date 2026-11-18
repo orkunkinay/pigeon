@@ -47,8 +47,11 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
     () => new Voice(),
   );
   const recovery = {
+    async bound() {
+      return session;
+    },
     async sessions() {
-      return [session];
+      throw Error('Bound conversations must not rediscover projects');
     },
     select(s: any, _text: string, bound: string) {
       return selectSession(s, bound);
@@ -59,6 +62,7 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
   );
   const context = {
     store,
+    async hydrate() {},
     voice: new Voice(),
     adapter,
     observation,
@@ -150,4 +154,19 @@ test('a casual yes cannot turn an old proposal into execution while a native app
   assert.equal(delivered.length, 0);
   assert.equal((store.db.prepare('SELECT status FROM approvals').get() as any).status, 'pending');
   store.close();
+});
+
+test('a quoted project and an old agent update cannot reopen session selection in a bound thread', async () => {
+  const { store, route, delivered } = setup();
+  try {
+    await route('recall', 'Do you remember saying: Vendra · Codex, working on AgentLane?');
+    assert.equal(store.binding('D', 'root'), 'original');
+    assert.equal(
+      (store.db.prepare('SELECT main FROM discussion_jobs WHERE id=?').get('recall') as any).main,
+      'original',
+    );
+    assert.equal(delivered.length, 0);
+  } finally {
+    store.close();
+  }
 });

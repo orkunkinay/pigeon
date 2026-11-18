@@ -14,6 +14,7 @@ import { classify, category } from '../../router.js';
 import { Observation } from '../../core/observation.js';
 import { Discussions } from '../../core/discussions.js';
 import { SessionRecovery } from '../../core/recovery.js';
+import { Selectors } from './selectors.js';
 import { RecoveryError } from '../../core/recovery-operations.js';
 import { MainController } from '../../core/controller.js';
 import { log, failure, slackLogger } from '../../log.js';
@@ -50,6 +51,9 @@ export class SlackBridge {
   readonly discussions: Discussions;
   readonly recovery: SessionRecovery;
   readonly controller: MainController;
+  readonly selectors: Selectors;
+  private botUser?: string;
+  private nextHistoryAt = 0;
   private stopAgentCalls?: () => Promise<void>;
   constructor(
     readonly config: Config,
@@ -60,6 +64,7 @@ export class SlackBridge {
     private ensureRuntime?: () => Promise<void>,
   ) {
     this.voice = new Voice(config.personality);
+    this.selectors = new Selectors(store);
     this.observation = new Observation(store, this.adapter);
     this.discussions = new Discussions(store, this.rpc, this.observation, () => this.voice);
     this.recovery = new SessionRecovery(this.adapter, (id) => this.discussions.owns(id), store);
@@ -152,7 +157,7 @@ export class SlackBridge {
       logger: slackLogger,
       receiver: this.receiver,
       logLevel: bolt.LogLevel.ERROR,
-      clientOptions: { timeout: 10000, retryConfig: { retries: 2 } },
+      clientOptions: { timeout: 10000, retryConfig: { retries: 2 }, rejectRateLimitedCalls: true },
     });
     this.app.error(async () => failure('slack_handler'));
     this.app.event('message', async () => {}); // persisted in the receiver before Bolt acknowledges it
@@ -161,23 +166,37 @@ export class SlackBridge {
       if (!authorized(config, body.team?.id, body.user?.id, body.channel?.id)) return;
       const root = body.message?.thread_ts || body.message?.ts;
       if (!root) return;
-      const id = action.value;
-      if (typeof id !== 'string') return;
       try {
-        const selected = (await this.recovery.sessions()).find((s) => s.id === id);
+        const { row, option } = this.selectors.resolve(action.value, body.channel.id, root);
+        if (option.project) {
+          this.selectors.finish(row.id, 'Choose a session in the next message.');
+          await this.choose(body.channel.id, root, false, option.project);
+          return;
+        }
+        const selected = (await this.recovery.sessions()).find((s) => s.id === option.session);
         if (!selected) throw Error('Session unavailable');
-        if (selected.status !== 'saved') await this.adapter.attach(id);
-        store.bind(body.channel.id, root, id);
-        store.post(
-          randomUUID(),
-          body.channel.id,
-          root,
-          selected.status === 'saved'
-            ? this.voice.say('savedSelected', { project: selected.project })
-            : this.voice.say('connected', { project: selected.project }),
-        );
+        if (selected.status !== 'saved') await this.adapter.attach(selected.id);
+        const text = this.voice.say(selected.status === 'saved' ? 'savedSelected' : 'connected', {
+          project: selected.project,
+        });
+        if (body.message?.ts && !row.ts) this.selectors.sent(row.id, body.message.ts);
+        this.selectors.finish(row.id, text);
+        store.bind(body.channel.id, root, selected.id);
+        // Only pending read-only questions resume automatically; delayed execution controls never do.
+        store.db
+          .prepare(
+            "UPDATE inbox SET status='queued' WHERE channel=? AND root=? AND status='awaiting_selection' AND created>?",
+          )
+          .run(body.channel.id, root, Date.now() - 300000);
       } catch {
-        store.post(randomUUID(), body.channel.id, root, this.voice.say('unavailable'));
+        // Old unversioned controls can only be retired, never silently rebind a conversation.
+        if (body.message?.ts)
+          this.selectors.edit(
+            `expired:${body.message.ts}`,
+            body.channel.id,
+            body.message.ts,
+            'This selection expired. Send “sessions” if you want to change this thread’s session.',
+          );
       }
     });
     this.app.action(/^approval_/, async ({ ack, body, action }: any) => {
@@ -280,36 +299,80 @@ export class SlackBridge {
     await this.rpc.close();
     await this.app.stop();
   }
-  private async choose(channel: string, root: string, stoppedOnly = false) {
+  private async choose(channel: string, root: string, stoppedOnly = false, project?: string) {
     const all = await this.recovery.sessions();
-    const sessions = stoppedOnly ? all.filter((s) => s.status !== 'active') : all;
-    const blocks: any[] = [
-      {
-        type: 'section',
-        text: {
-          type: 'plain_text',
-          text: sessions.length ? this.voice.say('choose') : this.voice.say('noSessions'),
-        },
-      },
-    ];
-    for (const s of sessions.slice(0, 20))
-      blocks.push({
-        type: 'section',
-        text: {
-          type: 'plain_text',
-          text: `${s.project} — ${s.name} (${s.status})\nLast activity: ${new Date(s.updatedAt * 1000).toISOString()}\n${s.cwd}`.slice(
-            0,
-            2900,
-          ),
-        },
-        accessory: {
-          type: 'button',
-          text: { type: 'plain_text', text: 'Connect' },
-          action_id: `session_${s.id}`,
-          value: s.id,
-        },
+    this.selectors.create(
+      channel,
+      root,
+      stoppedOnly ? all.filter((s) => s.status !== 'active') : all,
+      this.voice.say(all.length ? 'choose' : 'noSessions'),
+      project,
+    );
+  }
+  private async hydrate(channel: string, root: string, session: string) {
+    const done = this.store.db
+      .prepare('SELECT * FROM conversation_sync WHERE channel=? AND root=? AND session=?')
+      .get(channel, root, session) as any;
+    if (done && !done.cursor) return;
+    if (Date.now() < this.nextHistoryAt) return;
+    if (
+      this.store.db
+        .prepare(
+          'SELECT 1 FROM conversation_events WHERE channel=? AND root=? AND session IS NOT NULL AND session<>? LIMIT 1',
+        )
+        .get(channel, root, session)
+    )
+      return;
+    this.nextHistoryAt = Date.now() + 2500;
+    // Only the authorized paired DM and its exact, proven session-bound root are read.
+    if (channel !== this.config.dmChannel || this.store.binding(channel, root) !== session) return;
+    try {
+      if (!this.botUser) this.botUser = (await this.app.client.auth.test()).user_id;
+      const result = await this.app.client.conversations.replies({
+        channel,
+        ts: root,
+        limit: 15,
+        cursor: done?.cursor || undefined,
       });
-    this.store.post(randomUUID(), channel, root, this.voice.say('choose'), blocks);
+      for (const m of result.messages || []) {
+        if (!m.ts || !m.text || ![this.config.userId, this.botUser].includes(m.user)) continue;
+        const selector =
+          m.user === this.botUser &&
+          (m.blocks || []).some(
+            (b: any) =>
+              b.accessory?.action_id?.startsWith('session_') ||
+              b.elements?.some((e: any) => e.action_id?.startsWith('session_')),
+          );
+        if (selector) {
+          this.selectors.edit(
+            `legacy:${m.ts}`,
+            channel,
+            m.ts,
+            'Connected to this conversation’s session. Send “sessions” to switch.',
+          );
+          continue;
+        }
+        this.store.conversations.record({
+          id: `slack:${channel}:${m.ts}`,
+          channel,
+          root,
+          session,
+          source: m.user === this.botUser ? 'pigeon_history' : 'human',
+          text: m.text,
+          state: m.user === this.botUser ? 'delivered' : 'received',
+          ts: m.ts,
+          created: Math.round(Number(m.ts) * 1000),
+        });
+      }
+      this.store.db
+        .prepare(
+          'INSERT OR REPLACE INTO conversation_sync(channel,root,session,updated,cursor) VALUES(?,?,?,?,?)',
+        )
+        .run(channel, root, session, Date.now(), result.response_metadata?.next_cursor || null);
+    } catch (e: any) {
+      this.nextHistoryAt = Date.now() + Math.max(2500, Number(e.retryAfter || 30) * 1000);
+      /* Journal remains usable; retry backfill later, never infer missing history. */
+    }
   }
   private async route(row: any) {
     const { channel, root, text, id } = row;
@@ -337,19 +400,59 @@ export class SlackBridge {
       return;
     }
     const bound = this.store.binding(channel, root);
-    const sessions = await this.recovery.sessions();
-    if (bound && !sessions.some((s) => s.id === bound)) {
-      const remembered = await this.recovery.bound(bound);
-      if (remembered) sessions.push(remembered);
+    // An established conversation resolves by identity, never by quoted project names.
+    const switching =
+      /^(?:please\s+)?(?:switch|connect|change)(?:\s+(?:me|this thread|session|project))*\s+to\s+/i.test(
+        text.trim(),
+      );
+    const sessions = !bound || switching ? await this.recovery.sessions() : [];
+    let session =
+      bound && !switching
+        ? await this.recovery.bound(bound)
+        : this.recovery.select(
+            sessions,
+            text.replace(/^(?:please\s+)?(?:switch|connect|change).*?\bto\s+/i, ''),
+          );
+    if (switching) {
+      await this.choose(channel, root);
+      return;
     }
-    const session = this.recovery.select(sessions, text, bound);
     if (!session) {
       if (bound && sessions.some((s) => s.id === bound)) await this.choose(channel, root);
       else if (bound) this.store.post(`stale:${id}`, channel, root, this.voice.say('stale'));
       else await this.choose(channel, root);
+      if (['discuss', 'status'].includes(intent)) this.store.state(id, 'awaiting_selection');
       return;
     }
+    if (bound && intent === 'resume') {
+      const target =
+        /^(?:please\s+)?(?:continue|resume|restart)(?:\s+working\s+on)?\s+([\w-]+)[.!]?$/i.exec(
+          text.trim(),
+        )?.[1];
+      if (
+        target &&
+        !['it', 'working', 'work', 'tests', 'testing', 'session', 'the', 'my', 'again'].includes(
+          target.toLowerCase(),
+        ) &&
+        target.toLowerCase() !== session.project.toLowerCase()
+      ) {
+        const other = (await this.recovery.sessions()).filter(
+          (s) => s.project.toLowerCase() === target.toLowerCase(),
+        );
+        if (other.length) {
+          this.store.post(
+            `switch-needed:${id}`,
+            channel,
+            root,
+            `This thread is connected to ${session.project}. Choose a session to switch; I haven’t sent your continuation.`,
+          );
+          await this.choose(channel, root, false, other.length === 1 ? other[0].cwd : undefined);
+          return;
+        }
+      }
+    }
     this.store.bind(channel, root, session.id);
+    await this.hydrate(channel, root, session.id);
     if (session.status === 'saved' && intent === 'status') {
       this.store.post(
         `saved-status:${id}`,
@@ -514,6 +617,14 @@ export class SlackBridge {
         }
       }
       this.store.expireQueued();
+      if (Date.now() >= this.nextHistoryAt) {
+        const pending = this.store.db
+          .prepare(
+            'SELECT conversation_sync.* FROM conversation_sync JOIN bindings USING(channel,root,session) WHERE cursor IS NOT NULL ORDER BY updated LIMIT 1',
+          )
+          .get() as any;
+        if (pending) await this.hydrate(pending.channel, pending.root, pending.session);
+      }
       await this.discussions.tick();
       if (this.rpc.connected && this.config.userId) {
         // Restore subscriptions only to exact currently loaded identities.
@@ -533,7 +644,11 @@ export class SlackBridge {
           this.store.state(row.id, 'sending');
           try {
             await this.route(row);
-            this.store.state(row.id, 'done');
+            if (
+              (this.store.db.prepare('SELECT status FROM inbox WHERE id=?').get(row.id) as any)
+                ?.status === 'sending'
+            )
+              this.store.state(row.id, 'done');
           } catch (e) {
             if (e instanceof RecoveryError && e.code !== 'UNCERTAIN') {
               this.store.state(row.id, 'done');
@@ -552,6 +667,21 @@ export class SlackBridge {
         this.human.prune();
         this.nextPruneAt = Date.now() + 60000;
       }
+      for (const edit of Date.now() >= this.nextPostAt ? this.selectors.edits() : []) {
+        try {
+          await this.app.client.chat.update({
+            channel: edit.channel,
+            ts: edit.ts,
+            text: edit.text,
+            blocks: [],
+          });
+          this.selectors.edited(edit.id);
+          this.nextPostAt = Date.now() + 1000;
+        } catch {
+          this.nextPostAt = Date.now() + 30000;
+          failure('selector_edit');
+        }
+      }
       for (const row of Date.now() >= this.nextPostAt ? this.store.outgoing().slice(0, 1) : []) {
         try {
           if (row.id.startsWith('approval:')) {
@@ -563,7 +693,7 @@ export class SlackBridge {
               continue;
             }
           }
-          await this.app.client.chat.postMessage({
+          const posted = await this.app.client.chat.postMessage({
             channel: row.channel,
             thread_ts: row.root,
             text: row.text,
@@ -573,7 +703,9 @@ export class SlackBridge {
             parse: 'none',
           });
           this.nextPostAt = Date.now() + 1000;
-          this.store.sent(row.id);
+          this.store.sent(row.id, posted.ts);
+          if (row.id.startsWith('selector:') && posted.ts)
+            this.selectors.sent(row.id.slice(9), posted.ts);
         } catch {
           this.nextPostAt = Date.now() + 30000;
           failure('slack_delivery');

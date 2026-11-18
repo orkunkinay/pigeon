@@ -8,6 +8,12 @@ export class Conversations {
    CREATE TABLE IF NOT EXISTS conversation_sync(channel TEXT,root TEXT,session TEXT,updated INTEGER,PRIMARY KEY(channel,root));
    CREATE TABLE IF NOT EXISTS internal_sessions(id TEXT PRIMARY KEY,purpose TEXT,parent TEXT,created INTEGER);
    INSERT OR IGNORE INTO conversation_activity SELECT channel,root,COALESCE((SELECT MAX(created) FROM inbox WHERE inbox.channel=bindings.channel AND inbox.root=bindings.root),0) FROM bindings;`);
+    if (
+      !(db.prepare('PRAGMA table_info(conversation_sync)').all() as any[]).some(
+        (c) => c.name === 'cursor',
+      )
+    )
+      db.exec('ALTER TABLE conversation_sync ADD COLUMN cursor TEXT');
   }
   record(e: {
     id: string;

@@ -148,23 +148,23 @@ export class Store {
       .run(status, status, id);
   }
   post(id: string, channel: string, root: string, text: string, blocks?: unknown[]) {
-    if (!id.startsWith('selector:'))
-      this.conversations.record({
-        id,
-        channel,
-        root,
-        session: this.binding(channel, root),
-        source:
-          id.startsWith('agent:') || id.startsWith('final:')
-            ? 'main'
-            : id.startsWith('discussion:')
-              ? 'discussion'
-              : 'pigeon',
-        text,
-        state: 'queued',
-      });
     const chunks = blocks ? [text.slice(0, 3500)] : text.match(/[\s\S]{1,3500}/gu) || [''];
-    for (let n = 0; n < chunks.length; n++)
+    for (let n = 0; n < chunks.length; n++) {
+      if (!id.startsWith('selector:'))
+        this.conversations.record({
+          id: n === 0 ? id : `${id}:part:${n}`,
+          channel,
+          root,
+          session: this.binding(channel, root),
+          source:
+            id.startsWith('agent:') || id.startsWith('final:')
+              ? 'main'
+              : id.startsWith('discussion:')
+                ? 'discussion'
+                : 'pigeon',
+          text: chunks[n],
+          state: 'queued',
+        });
       this.db
         .prepare(
           'INSERT OR IGNORE INTO outbox(id,channel,root,text,blocks,created) VALUES(?,?,?,?,?,?)',
@@ -177,6 +177,7 @@ export class Store {
           n === 0 && blocks ? JSON.stringify(blocks) : null,
           Date.now(),
         );
+    }
   }
   expireQueued() {
     const rows = this.db
