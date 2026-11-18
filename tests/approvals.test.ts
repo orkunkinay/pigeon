@@ -6,7 +6,7 @@ import { Approvals } from '../src/approvals.js';
 import { authorized } from '../src/transports/slack/bridge.js';
 function fixture() {
   const store = new Store(':memory:');
-  store.bind('D1', 'root', 'session');
+  store.bind('D1', 'origin', 'session');
   const sent: any[] = [];
   const rpc = Object.assign(new EventEmitter(), {
     connected: true,
