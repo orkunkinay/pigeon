@@ -121,3 +121,23 @@ test('remote controls offer only decisions present in the original request', () 
     store.close();
   }
 });
+
+test('nonblocking questions stay local rather than being closed from a terminal turn snapshot', () => {
+  const { store, approvals } = fixture();
+  try {
+    approvals.receive({
+      id: 87,
+      method: 'item/tool/requestUserInput',
+      params: {
+        threadId: 'session',
+        turnId: 'turn',
+        itemId: 'item',
+        isBlocking: false,
+        questions: [{ id: 'q', header: 'Choice', question: 'Which?', isOther: true }],
+      },
+    });
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM approvals').get()?.n, 0);
+  } finally {
+    store.close();
+  }
+});

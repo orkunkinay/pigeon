@@ -54,6 +54,7 @@ try {
       `
     import assert from 'node:assert/strict';
     const {Store}=await import(${JSON.stringify(join(stagedDist, 'store.js'))});
+    const {Approvals}=await import(${JSON.stringify(join(stagedDist, 'approvals.js'))});
     const {SessionRecovery}=await import(${JSON.stringify(join(stagedDist, 'core/recovery.js'))});
     let calls=0;const store=new Store(${JSON.stringify(join(state, 'recovery-check.sqlite'))});
     const manager=new SessionRecovery({rpc:{call(){calls++;throw Error('No automatic execution allowed');}}},()=>false,store);
@@ -61,7 +62,12 @@ try {
     assert.equal(manager.operations.diagnostics().length,0);assert.equal(calls,0);
     store.bind('D','root','main');store.conversations.record({id:'root-event',channel:'D',root:'root',session:'main',source:'main',text:'PACKAGED-MEMORY-37',ts:'root',state:'delivered'});
     assert.match(store.conversations.context('D','root','main','Remember the update'),/PACKAGED-MEMORY-37/);
-    assert.ok(store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='internal_sessions'").get());store.close();
+    assert.ok(store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='internal_sessions'").get());
+    store.db.prepare('INSERT INTO approvals VALUES(?,?,?,?,?,?,?,?,?,?)').run('old','generation','1','main','D','legacy','item/tool/requestUserInput','{}','responded',Date.now()+10000);
+    const requests=new Approvals(store,{connected:false,respond(){throw Error('Must not send during migration');}});
+    assert.equal(requests.status('old').status,'uncertain');assert.equal(requests.status('old').accepted,null);
+    assert.equal(requests.answer('D','legacy','Run tests'),true);
+    assert.ok(store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='native_roots'").get());store.close();
   `,
     ],
     { env: { ...process.env, PIGEON_HOME: state } },
@@ -81,6 +87,8 @@ try {
     noExecutionOnInitialization: true,
     recoverySkillPackaged: true,
     conversationJournalVerified: true,
+    nativeArbitrationMigrationVerified: true,
+    unknownAcceptancePreserved: true,
     totalInstallAndStageMs: Math.round(performance.now() - started),
     tarballBytes: (await stat(tar)).size,
   };

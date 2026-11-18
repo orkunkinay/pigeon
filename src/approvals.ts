@@ -155,7 +155,9 @@ export class Approvals {
     if (!target) return;
     if (
       m.method === 'item/tool/requestUserInput' &&
-      ((p.questions || []).length !== 1 || p.questions.some((q: any) => q.isSecret))
+      (p.isBlocking === false ||
+        (p.questions || []).length !== 1 ||
+        p.questions.some((q: any) => q.isSecret))
     ) {
       this.store.post(
         `local-input:${this.generation}:${JSON.stringify(m.id)}`,

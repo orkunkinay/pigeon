@@ -139,7 +139,7 @@ try {
           } catch {
             /* The known native closure rejects a late response. */
           }
-        }; // Independent native client; not Pigeon's submission guard.
+        }; // Second protocol client; actual CLI/Slack UI coverage is recorded separately.
         const pigeon = () => {
           try {
             approvals.submit(token, 'D-test', 'native-question', pigeonResult);
