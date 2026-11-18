@@ -55,3 +55,6 @@ $ codex mcp get pigeon --json
 <p>Pigeon will not replay a possibly-delivered instruction. Look at the session in Codex, then resend if needed. Queued messages expire after five minutes; offline stop requests are never queued.</p></div></details>
 <details id="duplicates"><summary>Duplicate or old replies after reconnect</summary><div>
 <p>Notifications are at-least-once. A crash after Slack accepted a post can duplicate it. It cannot cause duplicate Codex execution.</p></div></details>
+
+<h2>Recovery failure categories</h2>
+<p><code>WRITER_CONFLICT</code>: the original owner must release the thread. <code>BLOCKED</code>: resolve its current human request. <code>DIRECTORY_UNAVAILABLE</code>: restore access to the original directory. <code>IDENTITY_CHANGED</code>: no execution was sent. <code>UNCERTAIN</code>: inspect the original outcome; do not blindly resend. Run <code>pigeon doctor</code> for the latest category.</p>

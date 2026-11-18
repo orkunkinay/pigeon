@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="title desc">
+<title id="title">Safe session recovery workflow</title><desc id="desc">An explicit Slack request discovers the original session, verifies state, resumes with native permissions, and asks main to reconcile unfinished work. Pending approvals stay with the coordinator.</desc>
+<rect width="760" height="270" rx="14" fill="#071b14"/>
+<g fill="none" stroke="#70c89f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22 43 Q100 37 168 44 L170 112 Q100 119 23 111 Z M215 44 Q286 38 358 45 L360 111 Q287 117 216 112 Z M407 44 Q479 38 550 45 L552 111 Q480 118 408 113 Z M599 44 Q673 38 735 45 L737 112 Q670 118 600 111 Z"/>
+<path d="M177 79 L203 79 M197 73 L203 79 L197 85 M367 79 L396 79 M390 73 L396 79 L390 85 M559 79 L588 79 M582 73 L588 79 L582 85 M479 121 L479 172 L379 172 M387 166 L379 172 L387 178"/>
+</g>
+<g fill="#e6f2eb" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle">
+<text x="96" y="73">Slack request</text><text x="96" y="96" font-size="12">Explicit continue</text>
+<text x="287" y="73">Discover session</text><text x="287" y="96" font-size="12">Original thread</text>
+<text x="479" y="73">Verify &amp; resume</text><text x="479" y="96" font-size="12">Native permissions</text>
+<text x="669" y="73">Main continues</text><text x="669" y="96" font-size="12">Reconcile partial work</text>
+<text x="224" y="176">Pending request? → Coordinator</text>
+<text x="380" y="226" font-size="14" fill="#a6c3b4">Same conversation. No blind replay. No process checkpoint claim.</text>
+</g></svg>

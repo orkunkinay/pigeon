@@ -44,3 +44,6 @@ $ node dist/cli.js doctor
 $ node dist/cli.js uninstall
 {{/sh}}
 <p>Removes the LaunchAgent, local runtime and state, the two Keychain items, and the skill, MCP registration and instruction paragraph Pigeon added (files you modified are preserved and reported). It does not delete the Slack app (remove that in Slack) or touch other Codex settings or history.</p>
+
+<h2>Upgrade recovery support</h2>
+<p>Run <code>pigeon setup</code> after upgrading. It installs the staged service and owned recovery skill reference, preserves your settings, and adds recovery tables without replacing session mappings. Normal reconnect never restarts coding tasks automatically.</p>

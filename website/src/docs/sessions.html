@@ -1,6 +1,8 @@
 desc: Discover live and saved conversations without guessing between projects.
 ---
 <p class="lede">One Slack thread, one exact main session. Saved conversation is not a running process.</p>
+<p><strong>Your agent stopped. Your conversation didn’t disappear.</strong> Pigeon helps you pick up where you left off.</p>
+<figure class="shot"><img src="../assets/images/recovery-flow.svg" alt="Explicit Slack request → discover original session → verify state and permissions → safe resume → main reconciles and continues."><figcaption>Illustrative diagram · Saved conversation recovery, not process checkpoint restoration.</figcaption></figure>
 <h2>Choose the right project</h2>
 <p>Send <code>sessions</code> to see live sessions and recent saved conversations with recognizable project names and working directories. An existing mapping wins. A unique named project or a single eligible session can be selected; ambiguity asks you to choose. Pigeon never sends an instruction to a guessed project.</p>
 <p>Discovery scans up to 200 recent saved records. An older exact binding can still locate its metadata. Pigeon-owned discussion branches and internal subagents are excluded from the main-session selector.</p>
@@ -12,3 +14,12 @@ desc: Discover live and saved conversations without guessing between projects.
 <h2>Conversation and restart</h2>
 <p>Mappings and bounded discussion memory persist locally. Changing the selected project clears prior discussion context and invalidates pending requests and watches for the old session. Old buttons cannot drift into the new project.</p>
 <p>Companion reconnection is automatic. In-flight instructions become uncertain rather than replaying. Native approvals expire on connection changes; ask the original runtime for a fresh request.</p>
+
+<h2>Verify before continuing</h2>
+<p>Recovery checks native runtime state, pending human requests, canonical directory and original thread identity. It captures recent operation evidence and fixed read-only Git status, then asks main to inspect partial results before repeating work. External operation outcomes require independent verification; unknown results are not proof of failure.</p>
+<h2>One recovery per session</h2>
+<p>Durable attempt IDs and a per-session SQLite constraint prevent competing continuation. Native turn receipts distinguish accepted work from completion. Repeated requests share the current recovery; recently completed attempts coalesce for 30 seconds after their last state change.</p>
+<p>A companion crash before dispatch interrupts the attempt safely. Unconfirmed dispatch stays uncertain and is never replayed. Native terminal evidence can reconcile a known turn receipt. There is no force-retry that bypasses uncertainty or writer ownership.</p>
+<h2>Blocked, disconnected or unavailable</h2>
+<p>Pending native approvals and human questions block continuation. Resolve the current request through its coordinator; an old Slack button never approves a fresh operation. A disconnected runtime is not necessarily stopped. Reconnection restores communication only.</p>
+<p><code>pigeon sessions</code> lists live and saved identities. <code>pigeon status</code> and <code>pigeon doctor</code> show the latest recovery phase, mode and failure category. Missing directories, unknown runtime capabilities and active writer conflicts fail closed.</p>

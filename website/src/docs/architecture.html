@@ -18,3 +18,7 @@ desc: The fork discusses, main executes, and the coordinator handles human inter
 <p>Setup installs the concise Pigeon skill, supporting references, five MCP tools and a short owned global instruction. Upgrades preserve user configuration. Native runtime forwarding remains independent from model-initiated tools.</p>
 <h2>Actual limits</h2>
 <p>History backends vary; observed events are bounded, not a complete forensic log. Shared live attachment is not atomic. Private runtimes cannot be remotely controlled through the shared daemon. Physical sleep, reboot and daemon-restart scenarios remain unverified.</p>
+
+<h2>Recovery lifecycle</h2>
+<p>The existing recovery manager now persists attempt phases, native receipts and bounded verification context. It coordinates one continuation per session with the main controller, checks pending requests, and records uncertain dispatch without replay. The runtime remains the final authority for permissions and writer ownership.</p>
+<figure class="shot"><img src="../assets/images/recovery-flow.svg" alt="Slack request, session discovery, state verification, safe native resume, main continuation."><figcaption>Illustrative diagram · <a href="sessions.html">Recovery states and guarantees</a>.</figcaption></figure>
