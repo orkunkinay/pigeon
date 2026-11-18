@@ -8,7 +8,7 @@ These instructions apply throughout this repository. Follow the user's current r
 2. Run `git status -sb` and look at recent commits before editing. Other sessions may be working in this checkout. Preserve unrelated work: do not reset, overwrite, stash, or stage it. Stage files by explicit path, never `git add -A` or `git commit -a`.
 3. Inspect the implementation before describing or changing behavior. Documentation can lag the code. Distinguish what is verified (see `docs/COMPATIBILITY.md`, `docs/TESTING.md`) from what is experimental or not built.
 
-Pigeon is a local macOS companion that connects Codex sessions to Slack. It joins the shared Codex daemon over a local socket, talks to Slack through Socket Mode, and stores state in SQLite. It has no cloud component and no second model.
+Pigeon is a local macOS companion that connects Codex sessions to Slack. It joins the shared Codex daemon over a local socket, talks to Slack through Socket Mode, and stores state in SQLite. It has no hosted bridge or separate model API; restricted discussion branches use existing Codex access.
 
 ## Commands
 
@@ -42,7 +42,7 @@ Scripts in `scripts/` that talk to a real Codex or Slack (`prove-attachment`, `v
 - Never substitute a resumed transcript for a running worker, retry an uncertain instruction, broaden a security policy, or choose an ambiguous session.
 - Add a regression test for any routing, authorization, persistence or protocol fix.
 - Never put tokens, private session logs, local config or unredacted screenshots in code, fixtures, docs or commits.
-- Do not claim features that are not implemented. There is currently no conversational fork and no session recovery manager.
+- Do not claim features that are not implemented. Read-only conversational forks and explicit saved-thread recovery exist with version and lifecycle restrictions; verify claims against current evidence.
 
 ## Website (`website/`)
 

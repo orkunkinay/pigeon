@@ -2,7 +2,7 @@ export const tools = [
   {
     name: 'pigeon_list_sessions',
     description:
-      'List recent active and saved main conversations through the companion. Metadata only; never resumes work or controls another session.',
+      'List recent active and saved main conversations through the companion. Metadata only; saved is not proof of an unfinished task. Never resumes work or controls another session.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
