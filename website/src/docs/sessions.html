@@ -1,31 +1,14 @@
-desc: Live, idle, and saved sessions, what reconnection restores, and what resuming does not.
+desc: Discover live and saved conversations without guessing between projects.
 ---
-<div class="callout bad"><p><strong>No Session Recovery Manager.</strong> Pigeon cannot resume a stopped conversation for you. It can only reconnect to sessions that are still loaded in the running Codex daemon. {{pill:no}}</p></div>
-<h2>Four states, one rule</h2>
-<div class="tablewrap"><table><thead><tr><th>State</th><th>Can Pigeon talk to it?</th></tr></thead><tbody>
-<tr><td><strong>Active</strong>: loaded in the daemon, a turn running</td><td>Yes. Status, steering, interruption, approvals.</td></tr>
-<tr><td><strong>Idle</strong>: loaded in the daemon, waiting</td><td>Yes. Instructions start the next turn in the same session.</td></tr>
-<tr><td><strong>Saved</strong>: history on disk, not loaded</td><td>No. It is not listed and cannot be selected.</td></tr>
-<tr><td><strong>Interrupted</strong>: a turn you paused</td><td>The session is still live and idle. The turn is not restored.</td></tr>
-</tbody></table></div>
-<p>The rule: <strong>a saved conversation is not a live connection.</strong> Resuming history may restore the conversation but not a terminated process at the exact instruction where it stopped.</p>
-<h2>What Pigeon does restore</h2>
-<ul>
-<li><strong>Pigeon restarts</strong> ({{pill:ok}}): thread-to-session bindings return and Pigeon rejoins the same live session, with no second worker.</li>
-<li><strong>Slack reconnects:</strong> Socket Mode reconnects automatically; Pigeon catches up the latest agent message of the latest turn. Unsent notifications wait in a durable outbox.</li>
-<li><strong>Crash during delivery:</strong> marked uncertain, warned in the thread, never replayed.</li>
-<li><strong>Codex daemon restarts</strong> ({{pill:exp}}): Pigeon retries discovery and reconnects only to loaded identities; old approval buttons are invalidated.</li>
-</ul>
-<h2>If your session has stopped</h2>
-<ol>
-<li>Reopen it in Codex (for example resume the conversation from the Codex CLI or app) so it is loaded again in the shared daemon.</li>
-<li>DM <code>sessions</code> to Pigeon and press <b>Connect</b> on it.</li>
-<li>Send your instruction in the thread.</li>
-</ol>
-{{sh:What you will see when the old session is gone}}
-You     Continue AgentLane.
-Pigeon  That session has gone offline. I haven’t sent your message.
-        Send “sessions” to reconnect explicitly.
-{{/sh}}
-<h2>Sleep and network loss</h2>
-<p>SDK reconnection and the durable outbox are implemented, but physical sleep and network-drop tests have not been run. Slack is not a guaranteed offline inbox. {{pill:exp}}</p>
+<p class="lede">One Slack thread, one exact main session. Saved conversation is not a running process.</p>
+<h2>Choose the right project</h2>
+<p>Send <code>sessions</code> to see live sessions and recent saved conversations with recognizable project names and working directories. An existing mapping wins. A unique named project or a single eligible session can be selected; ambiguity asks you to choose. Pigeon never sends an instruction to a guessed project.</p>
+<p>Discovery scans up to 200 recent saved records. An older exact binding can still locate its metadata. Pigeon-owned discussion branches and internal subagents are excluded from the main-session selector.</p>
+<h2>Resume explicitly</h2>
+<p>“Continue AgentLane” belongs to main, not the conversational branch. Pigeon checks the directory, resumes through the official runtime, validates the original thread ID and canonical cwd, then tells Codex to inspect unfinished work before continuing. Native saved permissions are restored without overrides.</p>
+<div class="callout warn"><p>A saved conversation does not restore a terminated command. Partial changes may remain. Pigeon does not replay commits, deployments or commands blindly, and never automatically restarts consequential work after reconnecting.</p></div>
+<h2>Ownership matters</h2>
+<p>A private or separately owned runtime can prevent resumption. Native writer locks remain authoritative. Pigeon does not bypass them. The shared runtime's check-and-join sequence is not atomic; that residual race remains experimental.</p>
+<h2>Conversation and restart</h2>
+<p>Mappings and bounded discussion memory persist locally. Changing the selected project clears prior discussion context and invalidates pending requests and watches for the old session. Old buttons cannot drift into the new project.</p>
+<p>Companion reconnection is automatic. In-flight instructions become uncertain rather than replaying. Native approvals expire on connection changes; ask the original runtime for a fresh request.</p>

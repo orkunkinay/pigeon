@@ -1,16 +1,16 @@
 desc: What to say to Pigeon, and exactly what happens to each kind of message.
 ---
-<p class="lede">Talk to it like a colleague. A small set of phrases is answered from what Codex has already done. Everything else is passed to your original session.</p>
+<p class="lede">Talk to it like a colleague. A small set of phrases is answered from what Codex has already done. Other questions go to a restricted conversational branch. Explicit instructions go to your original session.</p>
 <h2>Ask what it is doing</h2>
 <p>Recognised phrases include <em>what are you doing</em>, <em>how's it going</em>, <em>status</em>, <em>are you stuck</em>, <em>how are the tests going</em>, and <em>what's failing</em> (also in Spanish and Turkish). Pigeon reads the latest turn and replies. No model turn is created and nothing is interrupted.</p>
-<div class="callout"><p>Counts and failing test names appear only when they exist in observed test output. Otherwise Pigeon passes your question to Codex rather than invent an answer.</p></div>
+<div class="callout"><p>Counts and failing test names appear only when they exist in observed test output. Otherwise a restricted discussion branch answers with the available evidence and acknowledges what is unknown.</p></div>
 <h2>Give an instruction</h2>
-<p>Anything not recognised as a special phrase is an instruction, for example <em>Focus on latency first.</em> If a turn is active, Pigeon steers it with <code>turn/steer</code>, guarded by that turn's ID. If the session is idle, it starts the next turn in the same session. Pigeon confirms (“Passed that to Codex on …”) only after Codex accepts the input.</p>
-<div class="callout warn"><p>This includes free-form questions such as “why did you pick that library?”. They are delivered to the working session as input; there is no separate side conversation. See <a href="routing.html">routing</a>.</p></div>
+<p>Explicit action requests are instructions, for example <em>Focus on latency first.</em> If a turn is active, Pigeon steers it with <code>turn/steer</code>, guarded by that turn's ID. If the session is idle, it starts the next turn in the same session. Pigeon confirms (“Passed that to Codex on …”) only after Codex accepts the input.</p>
+<div class="callout warn"><p>Free-form questions such as “why did you pick that library?” stay in a read-only side conversation and do not steer main. See <a href="routing.html">routing</a>.</p></div>
 <h2>Pause</h2>
 <p><em>Pause</em>, <em>stop</em> or <em>interrupt</em> asks Codex to interrupt the exact active turn. It is not a checkpoint: a terminated command is not restored. If Codex is disconnected, the stop is rejected, never queued for later.</p>
 <h2>Continue</h2>
-<p><em>Continue</em> is simply a new instruction in the same session.</p>
+<p><em>Continue</em> explicitly resumes the selected main conversation if needed, then inspects unfinished work. It does not restore a terminated process.</p>
 <h2>Ask to be told when it finishes</h2>
 <p><em>Let me know when it's finished</em> watches the exact current turn. If Codex is already idle, Pigeon says so and suggests asking for the latest result.</p>
 <h2>Approve a request</h2>

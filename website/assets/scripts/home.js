@@ -12,17 +12,18 @@
       real: 'Real behaviour: recognised status phrases are answered locally from what Codex has already done. No model turn is created.',
       msgs: [['u', 'What are you doing?'], ['p', 'Codex is working on agentlane.\nLast update from Codex:\n“Running the latency benchmark. Browser startup is the slowest step so far.”']], hop: [0, 1, 2, 3] },
     { id: 'steer', title: 'Redirect work', sub: '“Focus on latency first.”',
-      hops: [['Intent', 'classify() → instruction', 'Anything that is not a recognised phrase is an instruction.'], ['Session', 'bound thread', 'Same exact thread. No guessing between projects.'], ['Codex', 'turn/steer', 'Guarded by the active turn’s ID, so it cannot hit the wrong turn.'], ['Slack', 'delivery ack', 'Pigeon confirms only after Codex accepted the input.']],
+      hops: [['Intent', 'classify() → instruction', 'Explicit actions are instructions. Questions default to discussion.'], ['Session', 'bound thread', 'Same exact thread. No guessing between projects.'], ['Codex', 'turn/steer', 'Guarded by the active turn’s ID, so it cannot hit the wrong turn.'], ['Slack', 'delivery ack', 'Pigeon confirms only after Codex accepted the input.']],
       real: 'Real behaviour: if a turn is active the message steers it. If the session is idle it starts the next turn in the same session.',
       msgs: [['u', 'Focus on latency first.'], ['p', 'Passed that to Codex on agentlane.']], hop: [0, 1, 2, 3] },
     { id: 'approve', title: 'Approve a command', sub: 'Native Codex approval',
       hops: [['Codex', 'requestApproval', 'Codex asks for a one-time command approval.'], ['Approvals', 'one-use token', 'Bound to the request, session, thread, and a 10-minute expiry.'], ['You', 'button press', 'Typing “yes” never counts. Only the button does.'], ['Codex', 'decision', 'Codex still applies its own policy.']],
       real: 'Real behaviour: only “Approve once” or “Deny” for a command with a complete, displayable command. File changes and broader permissions stay in Codex.',
       msgs: [['p', 'Quick one — Codex needs a one-time command approval.\nProject directory: ~/code/agentlane\nCommand: npm run bench\nReason: run the benchmark'], ['btn'], ['p', 'Your one-time decision is with Codex. I’m waiting for the runtime to continue.']], hop: [0, 1, 2, 3], wait: true },
-    { id: 'resume', title: 'Resume a stopped session', sub: 'What actually happens today',
-      hops: [['Intent', 'instruction', 'Pigeon cannot tell this is a “resume” request.'], ['Session', 'live sessions only', 'The thread is no longer loaded in the shared Codex runtime.'], ['Fail closed', 'nothing sent', 'Pigeon will not guess another project.'], ['You', 'select explicitly', 'Send “sessions” and pick a live session.']],
-      real: 'Not built: there is no Session Recovery Manager. A saved conversation is not a live connection. Pigeon only lists sessions loaded in the Codex daemon.',
-      msgs: [['u', 'Continue AgentLane.'], ['p', 'That session has gone offline. I haven’t sent your message. Send “sessions” to reconnect explicitly.']], hop: [0, 1, 2, 3], gone: true }
+    { id: 'resume', title: 'Resume a saved session', sub: 'Explicit continuation, same conversation',
+      hops: [['Intent', 'resume', 'An explicit continue request targets main.'], ['Session', 'saved identity', 'Resolve the project, working directory and original thread.'], ['Codex', 'thread/resume', 'Native writer ownership and saved permissions remain authoritative.'], ['Main', 'inspect and continue', 'Check partial changes before continuing; no process checkpoint is restored.']],
+      real: 'Verified: an actual Slack continue request cold-loaded the same disposable saved conversation and retained its native permission settings.',
+      msgs: [['u', 'Continue AgentLane.'], ['p', 'Passed the continuation request to the original session. It will inspect unfinished work first.']], hop: [0, 1, 2, 3] }
+
   ];
   var tabs = d.getElementById('scn'), chat = d.getElementById('chat'), hops = d.getElementById('hops'), real = d.getElementById('real');
   if (tabs) {
@@ -72,15 +73,15 @@
     slack: ['Slack (Socket Mode)', 'Your paired DM. Pigeon opens an outbound WebSocket, so no public URL, webhook or signing secret is needed. Source: src/transports/slack/.'],
     ingress: ['Authenticated ingress', 'Accepts only direct messages from the paired workspace and user. Rejects edits, bots, and other channels before anything is stored. Source: ingress.ts.'],
     store: ['SQLite store', 'Inbox, durable outbox, thread↔session bindings, approvals, completion watches. Messages are stored before Slack’s envelope is acknowledged. Source: store.ts.'],
-    router: ['Intent router', 'Deterministic. classify() recognises status, sessions, interrupt and watch phrases; everything else is an instruction. selectSession() never guesses between projects. Source: router.ts.'],
+    router: ['Intent router', 'Deterministic. classify() recognises status, sessions, interrupt and watch phrases; questions default to a restricted discussion. Explicit action requests target main. selectSession() never guesses between projects. Source: router.ts.'],
     adapter: ['Codex adapter', 'Lists loaded threads, reads snapshots, steers (turn/steer), starts turns on idle threads, interrupts. Source: runtimes/codex/adapter.ts.'],
     approvals: ['Approvals', 'Turns native Codex command approvals and single-question input requests into Slack controls. One-use tokens, 10-minute expiry, invalidated on reconnect. Source: approvals.ts.'],
     notify: ['Notifications', 'Decides what deserves a ping (quiet / important / updates) and reports completed turns. Source: conversation/notifications.ts.'],
-    daemon: ['Codex shared daemon', 'Codex’s existing app-server, reached over a local Unix socket with WebSocket. Pigeon joins it. It never spawns a replacement model.'],
-    mcp: ['Pigeon MCP', 'Four tools the agent can call: pigeon_get_status, pigeon_notify_human, pigeon_ask_human, pigeon_request_human_action. Started by Codex via “pigeon mcp”. Source: agent/mcp.ts.'],
+    daemon: ['Codex shared daemon', 'Codex’s existing app-server, reached over a local Unix socket with WebSocket. Pigeon joins it. Main instructions keep the original session identity; discussion uses a separate restricted branch.'],
+    mcp: ['Pigeon MCP', 'Five tools the agent can call: pigeon_list_sessions, pigeon_get_status, pigeon_notify_human, pigeon_ask_human, pigeon_request_human_action. Started by Codex via “pigeon mcp”. Source: agent/mcp.ts.'],
     skill: ['Pigeon skill', 'SKILL.md installed at ~/.agents/skills/pigeon plus a delimited block in Codex’s AGENTS.md, so agents know when to use the tools. Installed and removed reversibly.'],
     coord: ['Human communication', 'Local Unix-socket IPC (companion.sock, mode 0600) lets the MCP process reach the running companion without holding any token. Each call is tied to the Codex session and call ID; requests are stored and deduplicated. Source: agent/coordinator.ts, ipc.ts.'],
-    fork: ['Conversational fork — not built', 'No code in this repository forks a session. Today a free-form question is delivered to the original session like any instruction. This is listed so the gap is explicit.']
+    fork: ['Conversational fork', 'Native ephemeral fork at a completed boundary, supplemented with fresh observations. Read-only, network off, external tools disabled. Verified isolation profile: daemon 0.170.0. No casual question is sent to main.']
   };
   var det = d.getElementById('arch-detail');
   d.querySelectorAll('.node').forEach(function (n) {

@@ -19,3 +19,7 @@ desc: What data Pigeon touches, where tokens live, how authorization and approva
 <ul><li>No TCP control port, tunnel, or hosted component.</li><li>No scraping of memory or terminals, key injection, rollout edits, or lock bypass.</li><li>No access to Microsoft Authenticator or any identity provider. The agent must verify real sign-in state.</li><li>No collection of your Slack password, a user OAuth token, signing secret, or app-configuration token.</li><li>No collection of passwords, OTPs, recovery codes or tokens through the MCP tools.</li></ul>
 <h2>Revoking access</h2>
 <p><code>pigeon uninstall</code> removes the service, local state and Keychain items. Remove the Slack app in Slack to revoke the tokens at the source. Report vulnerabilities privately; no reporting endpoint is configured until the repository is published, so do not post secrets or exploit details publicly.</p>
+
+<h2>Restricted side conversations</h2>
+<p>Discussion forks run in an empty owned directory with read-only/network-off native sandbox settings and no shell, MCP, apps, plugins, hooks, collaboration or goals. The profile is version gated and returned settings are checked. Model prompting supplements these controls, never replaces them. A separate vendor sandbox test denied a real write.</p>
+<p>Eight bounded discussion exchanges remain locally until rebinding or uninstall. Idle branch retirement does not erase memory. Rebinding invalidates old pending requests and watches. Only explicit human instructions reach main; native approvals use their original request handler.</p>

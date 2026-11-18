@@ -27,8 +27,9 @@ $ node dist/cli.js sessions           # JSON list of live, controllable sessions
 <tr><td>Awareness block</td><td>A <code>&lt;!-- pigeon:begin --&gt;</code> … <code>&lt;!-- pigeon:end --&gt;</code> section in <code>AGENTS.md</code> (or <code>AGENTS.override.md</code> if that exists) under <code>CODEX_HOME</code>.</td></tr>
 </tbody></table></div>
 <p>If a <code>pigeon</code> skill or MCP entry already exists that Pigeon did not create, or you edited the block, setup refuses and preserves it rather than overwriting. New Codex sessions load the awareness; existing ones may need a restart to see the skill.</p>
-<h3>The four tools</h3>
+<h3>The five tools</h3>
 <div class="tablewrap"><table><thead><tr><th>Tool</th><th>Use</th></tr></thead><tbody>
+<tr><td><code>pigeon_list_sessions</code></td><td>Read-only listing of available main sessions through the companion.</td></tr>
 <tr><td><code>pigeon_get_status</code></td><td>Read-only: is Slack connected and paired, and what voice preferences apply.</td></tr>
 <tr><td><code>pigeon_notify_human</code></td><td>Queue a short update without blocking. “Queued” is not “delivered”.</td></tr>
 <tr><td><code>pigeon_ask_human</code></td><td>Ask a question and wait for the correlated reply. Pending requests survive; reuse <code>request_id</code>.</td></tr>
@@ -43,7 +44,10 @@ $ node dist/cli.js install-agent # repair or re-install skill + MCP
 {{/sh}}
 <h2>Limits to know</h2>
 <ul>
-<li>Pigeon lists live sessions only. A conversation saved on disk is not a live connection. See <a href="sessions.html">Sessions and recovery</a>.</li>
+<li>Pigeon lists live and recent saved sessions. Saved conversations need explicit continuation; they are not running processes. See <a href="sessions.html">Sessions and recovery</a>.</li>
 <li>There is no atomic “join only if already loaded” call in the public protocol. In a narrow race a thread can unload between the check and the join; Codex may then cold-resume it. A successful join of a continuously loaded thread was demonstrated; a universal guarantee is not claimed.</li>
 <li>After a Codex daemon restart, Pigeon reconnects only to loaded identities and invalidates old approval controls. This is experimental.</li>
 </ul>
+
+<h2>Discussion and recovery</h2>
+<p>Native ephemeral forks handle discussion under the verified 0.170.0 read-only tool-restricted profile. Explicit instructions reach original main. Saved conversations can resume explicitly through official APIs with native ownership and permissions preserved. See <a href="routing.html">routing</a> and <a href="sessions.html">recovery</a>.</p>

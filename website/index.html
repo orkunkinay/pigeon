@@ -115,13 +115,13 @@
 <section id="how">
 <div class="wrap">
   <h2>Ask the status. Direct the session. Approve with a button.</h2>
-  <p class="sub">Pigeon does not hand every Slack message to the agent as if it were the same kind of thing. Small, predictable rules decide where each message goes. No model guesses your intent.</p>
+  <p class="sub">Pigeon does not hand every Slack message to the agent as if it were the same kind of thing. Explicit controls use predictable rules. Nuanced questions stay in a restricted discussion branch.</p>
   <div class="routes">
     <div class="route"><div class="a">“What are you doing?”<small>a recognised status phrase</small></div><div class="arr" aria-hidden="true">→</div><div class="b"><b>Answered from observed state</b><span>Reads what Codex already did. Creates no turn, interrupts nothing.</span></div></div>
-    <div class="route"><div class="a">“Focus on latency first.”<small>any other message</small></div><div class="arr" aria-hidden="true">→</div><div class="b"><b>Sent to your original session</b><span>Steers the active turn, or starts the next one if idle.</span></div></div>
+    <div class="route"><div class="a">“Focus on latency first.”<small>an explicit instruction</small></div><div class="arr" aria-hidden="true">→</div><div class="b"><b>Sent to your original session</b><span>Steers the active turn, or starts the next one if idle.</span></div></div>
     <div class="route"><div class="a">Codex asks to run a command<small>request from Codex</small></div><div class="arr" aria-hidden="true">→</div><div class="b"><b>Approve once / Deny</b><span>A one-use button bound to that request. Typing “yes” never approves.</span></div></div>
   </div>
-  <div class="callout warn"><p><strong>Honest gap.</strong> Pigeon does not yet fork a session to discuss work without touching it, and it cannot resume a stopped conversation. A free-form question goes to the working session like any instruction. <span class="pill no">Not built</span> See <a href="docs/routing.html">the exact routing rules</a>.</p></div>
+  <div class="callout warn"><p><strong>Talk to the fork. Direct the main.</strong> Questions use a restricted side conversation; instructions reach the original worker. Explicit continue can resume saved conversation. Native isolation is verified on daemon 0.170.0. See <a href="docs/routing.html">the exact routing rules</a>.</p></div>
   <h3 style="margin-top:44px">Same session, not a chatbot</h3>
   <p class="sub">Pigeon joins the Codex session that is already running, through the shared local daemon Codex itself provides. It does not start a replacement model or read your terminal. In a live test the original worker recalled a marker from its first task, one injected mid-turn, and one sent from Slack. <a href="docs/codex-integration.html">How it finds your sessions</a>.</p>
   <div class="five">
@@ -129,7 +129,7 @@
     <div class="box"><h3>Direct</h3><p><span class="pill ok">Verified</span><br>Steer an active turn by ID.</p></div>
     <div class="box"><h3>Approve</h3><p><span class="pill ok">Verified</span><br>One-time command approval.</p></div>
     <div class="box"><h3>Answer</h3><p><span class="pill ok">Verified</span><br>Replies to the agent's questions.</p></div>
-    <div class="box"><h3>Resume</h3><p><span class="pill no">Not built</span><br>Only live sessions today.</p></div>
+    <div class="box"><h3>Resume</h3><p><span class="pill ok">Verified</span><br>Explicitly resume saved conversation.</p></div>
   </div>
 </div>
 </section>
@@ -137,13 +137,13 @@
 <section id="design">
 <div class="wrap" style="max-width:1320px">
   <h2>Route by intent, never send every message to main.</h2>
-  <p class="sub">This sketch is the architecture Pigeon is built around: casual questions go to a read-only fork, instructions to the main session, approvals through a coordinator, and stopped work through a recovery manager. <strong>It is the target design, not a description of today's code.</strong> Click the image to enlarge it.</p>
+  <p class="sub">This sketch is the architecture Pigeon is built around: casual questions go to a read-only fork, instructions to the main session, approvals through a coordinator, and stopped work through a recovery manager. <strong>These paths are implemented, with a version-restricted discussion profile.</strong> Click the image to enlarge it.</p>
   <figure class="shot" style="margin:26px 0 0"><button type="button" aria-label="Enlarge the architecture sketch"><picture><source srcset="assets/images/pigeon-architecture.webp" type="image/webp"><img src="assets/images/pigeon-architecture.jpg" width="1448" height="1086" loading="lazy" alt="Hand-drawn architecture sketch. A Slack message goes to Pigeon's intent router, which routes to a conversational fork for questions, a main agent controller for instructions, an approval coordinator for approvals and authentication, and a session recovery manager for stopped sessions. A session registry and the Pigeon skill with MCP tools sit alongside. An example flow runs from a question, to an instruction, to an authentication approval, to the main session continuing."></picture></button>
-  <figcaption>Design sketch. Which parts exist today is listed below.</figcaption></figure>
+  <figcaption>Architecture sketch. Recovery restores conversation, not a process checkpoint.</figcaption></figure>
   <div class="strip">
-    <div class="box"><span class="pill ok">Built</span><ul><li>Intent routing (a fixed phrase list)</li><li>Approval handling with one-use buttons</li><li>Skill and four MCP tools</li><li>Live session registry and thread-to-session mapping</li><li>Status answered from observed state</li></ul></div>
-    <div class="box"><span class="pill exp">Partly</span><ul><li>Main control: steering and interrupts exist, in the Codex adapter rather than a separate controller</li><li>Authentication help: via the agent's <code>pigeon_request_human_action</code> tool</li></ul></div>
-    <div class="box"><span class="pill no">Not built</span><ul><li>Conversational fork (read-only forked session)</li><li>Session recovery manager</li><li>Intent classification beyond fixed phrases</li></ul></div>
+    <div class="box"><span class="pill ok">Built</span><ul><li>Conservative intent routing and contextual handoff</li><li>Approval handling with one-use buttons</li><li>Skill and five MCP tools</li><li>Live and saved sessions with exact thread mappings</li><li>Status answered from observed state</li></ul></div>
+    <div class="box"><span class="pill ok">Built</span><ul><li>Main Agent Controller: steering, interruption and explicit recovery</li><li>Authentication help: via the agent's <code>pigeon_request_human_action</code> tool</li></ul></div>
+    <div class="box"><span class="pill exp">Restricted</span><ul><li>Read-only conversational forks verified on daemon 0.170.0</li><li>Saved conversation recovery, not process restoration</li><li>Ambiguous consequential actions ask for clarification</li></ul></div>
   </div>
 </div>
 </section>
@@ -195,7 +195,7 @@ $ node dist/cli.js setup</code></pre></div>
     <g class="node" data-k="coord" tabindex="0" role="button"><rect x="380" y="290" width="150" height="56" rx="8"/><text x="396" y="316">Human comms</text><text class="s" x="396" y="334">companion.sock</text></g>
     <g class="node ext" data-k="mcp" tabindex="0" role="button"><rect x="560" y="290" width="140" height="56" rx="8"/><text x="576" y="316">Pigeon MCP</text><text class="s" x="576" y="334">4 tools · stdio</text></g>
     <g class="node ext" data-k="skill" tabindex="0" role="button"><rect x="750" y="290" width="140" height="56" rx="8"/><text x="766" y="316">Pigeon skill</text><text class="s" x="766" y="334">SKILL.md</text></g>
-    <g class="node gone" data-k="fork" tabindex="0" role="button"><rect x="200" y="290" width="150" height="56" rx="8"/><text x="216" y="316">Conversation fork</text><text class="s" x="216" y="334">not built</text></g>
+    <g class="node" data-k="fork" tabindex="0" role="button"><rect x="200" y="290" width="150" height="56" rx="8"/><text x="216" y="316">Conversation fork</text><text class="s" x="216" y="334">read-only · 0.170.0</text></g>
     <path class="edge" marker-end="url(#ar)" d="M150 88H198"/><path class="edge" marker-end="url(#ar)" d="M350 88H378"/><path class="edge" marker-end="url(#ar)" d="M530 88H558"/>
     <path class="edge" marker-end="url(#ar)" d="M630 116V168"/><path class="edge" marker-end="url(#ar)" d="M700 198H748"/>
     <path class="edge" marker-end="url(#ar)" d="M750 214H702"/><path class="edge" d="M780 226V250H455V228" marker-end="url(#ar)"/>
@@ -206,7 +206,7 @@ $ node dist/cli.js setup</code></pre></div>
     <text class="lbl-s" x="120" y="160">replies, buttons</text>
   </svg>
   <figcaption>Dashed outlines are things outside Pigeon. Keyboard: Tab to a part, Enter to read it.</figcaption></figure>
-  <aside class="arch-detail" id="arch-detail" aria-live="polite"><h4>Select a part</h4><p>Everything above runs on your Mac. Only Slack's servers are remote, and Pigeon connects outward to them.</p></aside>
+  <aside class="arch-detail" id="arch-detail" aria-live="polite"><h4>Select a part</h4><p>Everything above runs on your Mac. Pigeon connects outward to Slack; reasoning uses Codex's configured backend and existing quota.</p></aside>
   </div>
   <p style="margin-top:22px"><a class="btn" href="docs/architecture.html">Read the architecture notes</a></p>
 </div>
@@ -214,7 +214,7 @@ $ node dist/cli.js setup</code></pre></div>
 
 <section id="trust">
 <div class="wrap">
-  <h2>No cloud. No tunnel. No second model.</h2>
+  <h2>No cloud service. No tunnel. Existing Codex access.</h2>
   <div class="strip">
     <div class="box"><h3>Runs on your Mac</h3><p>A LaunchAgent, SQLite, and Slack Socket Mode. Nothing to host, no public URL, no signing secret.</p></div>
     <div class="box"><h3>Locked to you</h3><p>Pairing with a phrase only your terminal shows. Only your DMs are accepted. Tokens live in Keychain.</p></div>
@@ -224,7 +224,7 @@ $ node dist/cli.js setup</code></pre></div>
   <div class="strip">
     <div class="box"><span class="pill ok">Verified</span><ul><li>Attach to a live session</li><li>Slack round trip</li><li>Steer and interrupt</li><li>Command approval</li><li>Agent-initiated messages</li></ul></div>
     <div class="box"><span class="pill exp">Experimental</span><ul><li>Codex daemon restarts</li><li>Sleep and network loss</li><li>Codex desktop app</li><li>Other Codex versions</li></ul></div>
-    <div class="box"><span class="pill no">Not built</span><ul><li>Conversational fork</li><li>Resuming stopped sessions</li><li>Windows and Linux</li><li>File-change approvals from Slack</li></ul></div>
+    <div class="box"><span class="pill no">Not built</span><ul><li>Private-runtime remote control</li><li>Process checkpoint restoration</li><li>Windows and Linux</li><li>File-change approvals from Slack</li></ul></div>
   </div>
   <p class="note" style="margin-top:14px">Evidence date 2026-11-18: macOS 15.5, Node 24.18, Codex CLI 0.169.0. MIT licensed. Codex's own usage remains your responsibility.</p>
 </div>
