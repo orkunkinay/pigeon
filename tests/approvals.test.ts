@@ -106,3 +106,18 @@ test('a command that would be truncated cannot be approved by forging its button
   assert.throws(() => approvals.resolve(token, 'D1', 'root', 'accept'));
   store.close();
 });
+
+test('remote controls offer only decisions present in the original request', () => {
+  const { store, approvals, sent } = fixture();
+  try {
+    approvals.receive({ ...req, params: { ...req.params, availableDecisions: ['accept'] } });
+    const out = store.outgoing()[0],
+      buttons = JSON.parse(out.blocks)[1].elements;
+    assert.equal(buttons.length, 1);
+    assert.equal(buttons[0].action_id, 'approval_accept');
+    assert.throws(() => approvals.resolve(buttons[0].value, 'D1', 'root', 'decline'));
+    assert.equal(sent.length, 0);
+  } finally {
+    store.close();
+  }
+});

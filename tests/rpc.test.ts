@@ -70,6 +70,7 @@ test('response boundary refuses malformed frames without consuming a pending req
     await rpc.connect(sock);
     await received;
     assert.throws(() => rpc.respond(900, {}));
+    assert.throws(() => rpc.send({ id: 900, result: {} }));
     assert.throws(() => rpc.respond(900, { answers: { wrong: { answers: ['Amber'] } } }));
     assert.equal(sent.length, 0);
     rpc.respond(900, { answers: { q: { answers: ['Amber'] } } });

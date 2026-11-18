@@ -121,15 +121,18 @@ export class CodexRpc extends EventEmitter {
   }
   send(message: RpcMessage) {
     if (!this.connected) throw new Error('Codex is disconnected');
+    const response = message.method === undefined && Object.hasOwn(message, 'result');
+    const key = JSON.stringify(message.id);
+    if (response) {
+      const request = this.nativeRequests.get(key);
+      if (!request) throw Error('No pending native request on this connection');
+      validateNativeResponse(request.method!, request.params, message.result);
+    }
     this.socket!.send(JSON.stringify(message));
+    if (response) this.nativeRequests.delete(key);
   }
   respond(id: string | number, result: unknown) {
-    const key = JSON.stringify(id);
-    const request = this.nativeRequests.get(key);
-    if (!request) throw Error('No pending native request on this connection');
-    validateNativeResponse(request.method!, request.params, result);
     this.send({ id, result });
-    this.nativeRequests.delete(key);
   }
   async close() {
     const ws = this.socket;

@@ -133,7 +133,13 @@ try {
         const pigeonResult = command
           ? { decision: 'accept' }
           : { answers: { [reqA.params.questions[0].id]: { answers: ['Amber'] } } };
-        const local = () => b.send({ id: reqB.id, result: localResult }); // Independent native client; not Pigeon's submission guard.
+        const local = () => {
+          try {
+            b.send({ id: reqB.id, result: localResult });
+          } catch {
+            /* The known native closure rejects a late response. */
+          }
+        }; // Independent native client; not Pigeon's submission guard.
         const pigeon = () => {
           try {
             approvals.submit(token, 'D-test', 'native-question', pigeonResult);

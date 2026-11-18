@@ -144,7 +144,13 @@ export class Approvals {
   }
   receive(m: RpcMessage) {
     const p = m.params;
-    if (!p?.threadId || m.id === undefined || !supportedRequests.has(m.method!)) return;
+    if (
+      typeof p?.threadId !== 'string' ||
+      !p.threadId ||
+      !(typeof m.id === 'string' || Number.isSafeInteger(m.id)) ||
+      !supportedRequests.has(m.method!)
+    )
+      return;
     const target = this.store.targets(p.threadId)[0];
     if (!target) return;
     if (
@@ -175,7 +181,8 @@ export class Approvals {
       !!p.command &&
       p.command.length < 2200 &&
       !p.additionalPermissions &&
-      (!p.availableDecisions || p.availableDecisions.includes('accept'));
+      (!p.availableDecisions ||
+        (Array.isArray(p.availableDecisions) && p.availableDecisions.includes('accept')));
     const text = command
       ? this.commandText(p)
       : this.voice().say('nativeQuestion', {
@@ -204,7 +211,11 @@ export class Approvals {
     const blocks: any[] = [
       { type: 'section', text: { type: 'plain_text', text: text.slice(0, 2900) } },
     ];
-    if (command)
+    const canDeny =
+      !p.availableDecisions ||
+      (Array.isArray(p.availableDecisions) &&
+        p.availableDecisions.some((d: any) => d === 'decline' || d === 'cancel'));
+    if (command && (actionable || canDeny))
       blocks.push({
         type: 'actions',
         elements: [
@@ -218,12 +229,16 @@ export class Approvals {
                 },
               ]
             : []),
-          {
-            type: 'button',
-            text: { type: 'plain_text', text: this.voice().say('deny') },
-            action_id: 'approval_decline',
-            value: token,
-          },
+          ...(canDeny
+            ? [
+                {
+                  type: 'button',
+                  text: { type: 'plain_text', text: this.voice().say('deny') },
+                  action_id: 'approval_decline',
+                  value: token,
+                },
+              ]
+            : []),
         ],
       });
     if (command && !actionable)
@@ -260,6 +275,7 @@ export class Approvals {
     });
   }
   resolved(id: unknown, session?: string) {
+    if (!(typeof id === 'string' || Number.isSafeInteger(id))) return;
     for (const row of this.store.db
       .prepare(
         `SELECT token FROM approvals WHERE generation=? AND rpc_id=? AND (? IS NULL OR session=?) AND status IN ('pending','submitting','submitted_unknown','uncertain')`,
