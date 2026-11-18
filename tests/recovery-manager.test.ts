@@ -221,3 +221,16 @@ test('asking about stopped sessions is read-only; explicit natural continuation 
   ])
     assert.equal(classify(message), 'sessions');
 });
+
+test('runtime disconnection quarantines an executing receipt, never restarts a worker', async () => {
+  const f = await fixture();
+  try {
+    await f.manager.resume(f.session, 'Continue', 'one');
+    f.manager.operations.disconnected();
+    assert.equal(f.manager.operations.get('one').state, 'UNCERTAIN');
+    assert.equal(f.manager.operations.get('one').error, 'RUNTIME_DISCONNECTED');
+    assert.equal(f.runtime.deliveries, 1);
+  } finally {
+    await f.close();
+  }
+});

@@ -95,6 +95,12 @@ export class RecoveryOperations {
       .all(session, turn) as any[])
       this.transition(row.id, state);
   }
+  disconnected() {
+    for (const row of this.store.db
+      .prepare("SELECT id FROM recovery_operations WHERE state IN ('DISPATCHING','EXECUTING')")
+      .all() as any[])
+      this.transition(row.id, 'UNCERTAIN', { error: 'RUNTIME_DISCONNECTED' });
+  }
   diagnostics() {
     return this.store.db
       .prepare(

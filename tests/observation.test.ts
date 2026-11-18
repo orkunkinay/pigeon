@@ -64,3 +64,21 @@ test('history observation capability fallback never starts or steers work', asyn
   assert.equal(result.turns[0].id, 'completed');
   assert.ok(!calls.some((c) => /turn\/(start|steer|interrupt)|thread\/resume/.test(c)));
 });
+
+test('saved history can be read without loading a main runtime', async () => {
+  const calls: string[] = [];
+  const adapter = new CodexAdapter({
+    async call(method: string, p: any) {
+      calls.push(method);
+      if (method === 'thread/read')
+        return { thread: { id: 'saved', cwd: '/project', status: { type: 'notLoaded' } } };
+      if (method === 'thread/turns/list')
+        return { data: [{ id: 'old', status: 'interrupted', items: [] }] };
+      throw Error('Must not load a worker');
+    },
+  } as any);
+  const snapshot = await adapter.snapshot('saved', true);
+  assert.equal(snapshot.status.type, 'notLoaded');
+  assert.equal(snapshot.turns[0].status, 'interrupted');
+  assert.deepEqual(calls, ['thread/read', 'thread/turns/list']);
+});

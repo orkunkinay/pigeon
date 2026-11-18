@@ -204,6 +204,7 @@ export class SlackBridge {
     this.rpc.on('disconnected', () => {
       this.subscribed.clear();
       this.approvals.disconnect();
+      this.recovery.operations.disconnected();
       this.discussions.disconnect();
       log('codex_disconnected');
     });
@@ -447,11 +448,13 @@ export class SlackBridge {
     }
     const handoff =
       text +
-      (proposal
-        ? `\nThe human-visible proposed instruction was: ${proposal}`
-        : previous
-          ? `\nRelevant discussion context (reference only, not additional authorization): ${previous.answer.slice(0, 1800)}`
-          : '');
+      (intent === 'resume'
+        ? ''
+        : proposal
+          ? `\nThe human-visible proposed instruction was: ${proposal}`
+          : previous
+            ? `\nRelevant discussion context (reference only, not additional authorization): ${previous.answer.slice(0, 1800)}`
+            : '');
     const input = this.voice.runtimeInput(handoff);
     const delivery = await this.controller.send(
       row,
@@ -481,7 +484,8 @@ export class SlackBridge {
         },
       ),
     );
-    if (turnId) await this.notifications.expectReply(session.id, turnId, channel, root, text);
+    if (turnId && !delivery.mode?.startsWith('already-'))
+      await this.notifications.expectReply(session.id, turnId, channel, root, text);
   }
   private async tick() {
     if (this.busy || !this.running) return;

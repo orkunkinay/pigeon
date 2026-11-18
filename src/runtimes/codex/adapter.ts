@@ -61,8 +61,8 @@ export class CodexAdapter {
     // No overrides: joining a live thread must preserve its permissions and instructions.
     return this.rpc.call('thread/resume', { threadId: id, excludeTurns: true });
   }
-  async snapshot(id: string) {
-    await this.assertLoaded(id);
+  async snapshot(id: string, allowSaved = false) {
+    if (!allowSaved) await this.assertLoaded(id);
     const { thread } = await this.rpc.call('thread/read', { threadId: id, includeTurns: false });
     try {
       const page = await this.rpc.call('thread/turns/list', {
