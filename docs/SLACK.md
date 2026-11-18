@@ -14,7 +14,7 @@ You need permission to install a custom app in the intended workspace.
    manifest field for the app icon, so this is a one-time manual step.
 7. Save to Keychain. Pigeon validates the credentials with Slack, then displays a random
    pairing phrase locally. DM that phrase to Pigeon from the Slack identity you will use.
-7. After pairing, the background service is installed. DM `sessions`, choose your project,
+8. After pairing, the background service is installed. DM `sessions`, choose your project,
    and continue in that Slack thread.
 
 Only the first setup needs these Slack developer steps. No public webhook, signing
