@@ -58,7 +58,7 @@ npm run build
 npm pack
 ```
 
-The local suite currently has 91 tests, including a real Unix WebSocket fixture,
+The local suite currently has 119 tests, including a real Unix WebSocket fixture,
 out-of-order RPC response correlation, disconnect failure, crash recovery, expired
 queues, durable Unicode chunking, actual ingress authorization, secret-input exclusion,
 and one-use approval controls. CI is configured; no remote CI run has occurred.
@@ -139,7 +139,7 @@ tests. No physical Mac sleep, reboot, or Codex-daemon restart certification is c
 
 ## Session Recovery Manager verification
 
-Current suite: **91 local tests**. Native recovery tests use daemon **0.170.0** and
+Current suite: **119 local tests**. Native recovery tests use daemon **0.170.0** and
 its matching official app-server binary. No production daemon or unrelated worker
 was terminated. [Recovery guarantees](RECOVERY.md) describe the exact state machine.
 
@@ -216,3 +216,7 @@ recreates a restricted one from durable memory. A regression tests that boundary
 `scripts/verify-browser-conversation.ts` reads the exact disposable browser-test roots, stored bindings/jobs and native delivery ledger to verify that final browser pass. It saves no private conversation content.
 
 Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).
+
+Arbitration verification adds 20 real shared-daemon cases and separate real Slack/CLI tests for both answer orders, simultaneous conflicting input, and actual companion restarts while a question and an approval were pending. See [evidence and harness limitations](ARBITRATION.md). No winner-specific receipt is claimed.

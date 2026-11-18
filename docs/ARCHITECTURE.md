@@ -20,7 +20,9 @@ flowchart LR
     Original -->|Pigeon MCP · private local IPC| Approval
     Fork --> Outbox[(Durable reply outbox)]
     Observe --> Outbox
-    Approval --> Outbox
+    Approval -->|Validated response · acceptance unknown| Original
+    Original -->|Request closed · no winner receipt| Approval
+    Approval -->|Retire request-specific controls| Outbox
     Outbox --> Slack
 ```
 
@@ -77,3 +79,5 @@ Fork reasoning uses ordinary existing Codex access and quota. No separate model 
 ## Durable conversation layer
 
 `core/conversations.ts` records scoped source/delivery events and retrieves a fixed-budget working context. Original notification provenance establishes ownership before follow-ups. `transports/slack/selectors.ts` persists project-grouped, one-use controls and idempotent replacement edits. Old notification roots are repaired from exact recorded ownership; read-only pending questions resume once. See [conversation memory](CONVERSATIONS.md) for retention, migration, privacy and fork reconnection.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).

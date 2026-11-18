@@ -25,3 +25,5 @@ desc: What data Pigeon touches, where tokens live, how authorization and approva
 <p>A scoped journal retains the root plus 256 recent events until pruning or uninstall. Idle branch retirement does not erase memory. Rebinding invalidates old pending requests and watches. Only explicit human instructions reach main; native approvals use their original request handler.</p>
 
 <p>See <a href="memory.html">conversation memory</a> for automatic notification binding, scoped history and one-use selectors that disappear after connection.</p>
+
+<h2>Native answer outcomes</h2><p>Native requests use separate reply threads. Invalid responses stay local; late replies cannot become new work. After submission or closure, Pigeon removes the controls and reports unknown acceptance when Codex provides no winner receipt. Continue new work in your project conversation. MCP questions currently have a Slack-only answer path. See <a href="architecture.html">the arbitration diagram and runtime limits</a>.</p>

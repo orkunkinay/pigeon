@@ -76,3 +76,5 @@ Recovery adds no mutating MCP tool. `pigeon_list_sessions` discovers without exe
 MCP notification roots now retain the exact originating main identity and journal the posted update. Replies stay in that conversation without reconnecting. The existing five tools and permission boundaries are unchanged. Read-only session listing excludes registered internal branches and Pigeon fixtures. See [conversation memory](CONVERSATIONS.md).
 
 Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).

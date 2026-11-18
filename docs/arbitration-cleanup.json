@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-18T18:44:48.965Z",
+  "productionSessionsChanged": false,
+  "fixtures": [
+    {
+      "threadId": "01a1efdc-fdd0-7780-99f7-226b115be0a2",
+      "state": "notLoaded",
+      "bindingsRemoved": 8,
+      "activeTurns": 0
+    },
+    {
+      "threadId": "01a1efe7-46d7-7772-b3de-f2e135bef75c",
+      "state": "notLoaded",
+      "bindingsRemoved": 2,
+      "activeTurns": 0
+    },
+    {
+      "threadId": "01a1eff6-6ed8-76a3-8793-fe3146f9dd5e",
+      "state": "notLoaded",
+      "bindingsRemoved": 3,
+      "activeTurns": 0
+    }
+  ]
+}

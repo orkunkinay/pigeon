@@ -10,8 +10,10 @@ without returning to your terminal.
 
 **Working preview for macOS.** Real Slack round trips, live steering, native command
 approvals, structured human input, native read-only forks, and saved conversation
-recovery have been tested. Current fork tests use Codex daemon 0.170.0 and CLI 0.169.0. See the [evidence](docs/TESTING.md), including the
+recovery have been tested. Current arbitration tests use Codex daemon and CLI 0.170.0; earlier fork evidence also covers CLI 0.169.0. See the [evidence](docs/TESTING.md), including the
 restrictions below. This package has not been published to npm.
+
+Native requests now have separate reply threads, validated responses and disappearing controls. Current Codex does not identify which response won; Pigeon keeps acceptance unknown instead of calling a send successful. [Arbitration guarantees](docs/ARBITRATION.md).
 
 **Visual docs:** an interactive demo, annotated Slack setup guide, routing rules, troubleshooting
 and architecture notes live in [`website/`](website/index.html). It is a static site; preview it
@@ -92,7 +94,7 @@ a pending read-only question continues once. See [conversation memory](docs/CONV
 | “Continue AgentLane.” | Resumes the selected saved conversation, or continues the loaded original main; never restores a killed process. |
 | “Let me know when it’s finished.” | Watches completion of the current Codex turn. |
 | A reply to a structured question | Resolves that exact pending request when there is one question. |
-| Approve once / Deny | Answers a native command-approval request with a one-time decision. |
+| Approve once / Deny | Submits a validated one-time decision. Native closure does not identify the winning answer. |
 
 Important agent messages and completed results arrive proactively after you connect the session. For an
 Authenticator prompt, the agent can report the displayed number through that
@@ -193,3 +195,5 @@ MIT licensed. Prepared for `orkunkinay/pigeon`; no remote repository or npm
 package is created by setup.
 
 Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](docs/GOALS.md) for exact controls, one-use confirmations and verified limits.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](docs/ARBITRATION.md).

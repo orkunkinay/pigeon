@@ -23,3 +23,5 @@ desc: Discover live and saved conversations without guessing between projects.
 <h2>Blocked, disconnected or unavailable</h2>
 <p>Pending native approvals and human questions block continuation. Resolve the current request through its coordinator; an old Slack button never approves a fresh operation. A disconnected runtime is not necessarily stopped. Reconnection restores communication only.</p>
 <p><code>pigeon sessions</code> lists live and saved identities. <code>pigeon status</code> and <code>pigeon doctor</code> show the latest recovery phase, mode and failure category. Missing directories, unknown runtime capabilities and active writer conflicts fail closed.</p>
+
+<h2>Native answer outcomes</h2><p>Native requests use separate reply threads. Invalid responses stay local; late replies cannot become new work. After submission or closure, Pigeon removes the controls and reports unknown acceptance when Codex provides no winner receipt. Continue new work in your project conversation. MCP questions currently have a Slack-only answer path. See <a href="architecture.html">the arbitration diagram and runtime limits</a>.</p>

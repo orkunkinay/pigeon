@@ -46,3 +46,5 @@ project files, or Slack's copies of messages.
 Recovery has no automatic execution-resumption setting. Normal reconnect restores communication only. The default 30-second completed-attempt coalescing window is independent from request expiry and conversation memory. `sessions` lists saved as well as live conversations; `doctor` reads persisted recovery diagnostics without modifying active attempts. See [recovery](RECOVERY.md).
 
 Conversation memory is automatic: root plus up to 256 recent events, selected into at most 12,000 serialized characters per question. There is no personality or token-setting workflow. New notification threads are automatically bound. Existing installations migrate exact recorded provenance during setup/service startup. See [conversation memory](CONVERSATIONS.md).
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).

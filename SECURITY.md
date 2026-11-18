@@ -90,3 +90,5 @@ Recovery persists bounded local verification context and metadata-only audit pha
 ## Thread memory
 
 The local journal retains the original root plus up to 256 recent events per conversation. Retrieval is scoped to the bound main identity and distinguishes queued from delivered output. Context is bounded; SQLite pages and backups may retain deleted bytes. Existing Slack retention still applies. Backfill reads only the exact session-bound paired DM thread and only the paired human/own bot messages; a manual project switch does not reattribute another session’s history. Selectors are scoped, one-use and generation checked; replacement edits remove controls. A pending read-only question may resume after selection, but execution and approval controls are not replayed.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](docs/ARBITRATION.md).

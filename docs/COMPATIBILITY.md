@@ -13,7 +13,7 @@ runtime-dependent; version numbers alone do not guarantee attachment.
 | Steering an active turn | Implemented and verified | `turn/steer`, guarded by `expectedTurnId`; `attachment-proof.json`. |
 | Status without an agent turn | Implemented and verified | Real Slack test added no turn or user item. Phrase recognition remains deterministic. |
 | Interrupt active execution | Implemented and verified | Real Slack request interrupted the exact active turn; no OS process checkpoint. |
-| Human command approval | Implemented and verified | Exact harmless command accepted once in Slack, original turn completed. |
+| Human command approval | Implemented with restrictions | Validated one-time submission and native closure verified; Pigeon cannot identify the winner on stock Codex. |
 | Structured user input | Implemented and verified | Single-question native request in Plan mode; answer delivered via Slack. |
 | Default-mode question | Implemented with restrictions | Agent asked conversationally and received a normal next-turn answer; no native tool was used in that test. |
 | File changes / permission bundles | Unsupported | Review in Codex. No broad/session approval button. |
@@ -56,3 +56,13 @@ branches and fixtures are hidden from Pigeon's Slack, MCP and CLI lists; native 
 client sidebars remain under their own control.
 
 Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).
+
+| Native request capability | Status | Evidence / boundary |
+|---|---|---|
+| Invalid Pigeon reply rejection | Implemented and verified | Original schema and RPC boundary reject malformed replies; later valid reply resumes the same request. |
+| Winner-specific acceptance receipt | Unsupported by current integration/runtime protocol | No acknowledged winner/lookup API; accepted and winner stay null. |
+| Native request Slack cleanup | Implemented and verified | Dedicated roots, late-text quarantine and durable control-removal edits; real Slack and shared CLI. |
+| Pending-request reconnect | Implemented with restrictions | Same request replayed with a fresh token; uncertain old answers never replayed. |
+| MCP local/Slack shared answer | Not implemented | Current tools explicitly expose a Slack-only reply path. Native MCP elicitation remains a future adapter, not a guarantee. |

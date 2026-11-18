@@ -1,0 +1,364 @@
+{
+  "fixtures": [
+    {
+      "fixture": "01a1efdc-fdd0-7780-99f7-226b115be0a2",
+      "date": "2026-11-18T18:24:24.774Z",
+      "runtimeVersion": "0.170.0",
+      "originalThreadPreserved": true,
+      "winnerIdentified": false,
+      "fullWinnerGuarantee": false,
+      "mainActions": 0,
+      "discussionJobs": 0,
+      "prompts": [
+        {
+          "requestId": "53",
+          "turnId": "01a1efdd-cc6a-7f00-b614-0bec27406aec",
+          "status": "superseded",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "This request is no longer answerable here. No response was sent. Use the project conversation for new instructions."
+            }
+          ]
+        },
+        {
+          "requestId": "53",
+          "turnId": "01a1efdd-cc6a-7f00-b614-0bec27406aec",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            },
+            {
+              "bot": false,
+              "text": "Amber"
+            },
+            {
+              "bot": true,
+              "text": "There is no confirmed acceptance for this response. I will not resend it or treat replies here as new work."
+            }
+          ]
+        },
+        {
+          "requestId": "71",
+          "turnId": "01a1efe0-3470-7760-a572-d524d7ea9bb9",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            },
+            {
+              "bot": false,
+              "text": "Run the tests instead. Use Amber."
+            },
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            }
+          ]
+        },
+        {
+          "requestId": "72",
+          "turnId": "01a1efe1-eee2-7a12-a18f-5c3d2b823c61",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            },
+            {
+              "bot": true,
+              "text": "There is no confirmed acceptance for this response. I will not resend it or treat replies here as new work."
+            }
+          ]
+        },
+        {
+          "requestId": "73",
+          "turnId": "01a1efe3-1d0c-7bd2-bc52-0679bb1efa9e",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            }
+          ]
+        },
+        {
+          "requestId": "74",
+          "turnId": "01a1efe4-03a5-7a40-8890-b19f189571e7",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            },
+            {
+              "bot": true,
+              "text": "That approval has expired or already been handled. Check the current request in Codex."
+            }
+          ]
+        },
+        {
+          "requestId": "75",
+          "turnId": "01a1efe5-9423-7d43-bb9a-8c91b20b6aa4",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "turnId": "01a1efdd-0061-73e3-9fa9-3446a158934e",
+          "labels": [],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "READY"
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efdd-cc6a-7f00-b614-0bec27406aec",
+          "labels": [
+            "fixed-question-slack-first"
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "Amber"
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efe0-3470-7760-a572-d524d7ea9bb9",
+          "labels": [
+            "fixed-question-local-first"
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "Teal"
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efe1-eee2-7a12-a18f-5c3d2b823c61",
+          "labels": [
+            "fixed-approval-slack-first",
+            "fixed-approval-local-first"
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "I’ll request approval for the exact printf command once."
+            },
+            {
+              "type": "commandExecution",
+              "output": "PIGEON-ARBITRATION-EXECUTED"
+            },
+            {
+              "type": "agentMessage",
+              "text": "PIGEON-ARBITRATION-EXECUTED"
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efe3-1d0c-7bd2-bc52-0679bb1efa9e",
+          "labels": [
+            "fixed-approval-local-first-retry"
+          ],
+          "status": "interrupted",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "I’ll request approval for the exact printf command once."
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efe4-03a5-7a40-8890-b19f189571e7",
+          "labels": [
+            "fixed-approval-simultaneous"
+          ],
+          "status": "interrupted",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "I’ll request approval for the exact printf command once."
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efe5-9423-7d43-bb9a-8c91b20b6aa4",
+          "labels": [
+            "fixed-question-simultaneous"
+          ],
+          "status": "interrupted",
+          "outputs": []
+        }
+      ],
+      "observedCompanionBuild": "0.1.0-040b7c4cff64"
+    },
+    {
+      "fixture": "01a1efe7-46d7-7772-b3de-f2e135bef75c",
+      "date": "2026-11-18T18:28:16.067Z",
+      "runtimeVersion": "0.170.0",
+      "originalThreadPreserved": true,
+      "winnerIdentified": false,
+      "fullWinnerGuarantee": false,
+      "mainActions": 0,
+      "discussionJobs": 0,
+      "prompts": [
+        {
+          "requestId": "76",
+          "turnId": "01a1efe8-6cdb-7b73-bd2a-ea790ca23524",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            },
+            {
+              "bot": false,
+              "text": "Amber"
+            },
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "turnId": "01a1efe7-4932-7d70-86db-a19662324392",
+          "labels": [],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "READY"
+            }
+          ]
+        },
+        {
+          "turnId": "01a1efe8-6cdb-7b73-bd2a-ea790ca23524",
+          "labels": [
+            "fixed-question-simultaneous-retry"
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "Teal"
+            }
+          ]
+        }
+      ],
+      "observedCompanionBuild": "0.1.0-040b7c4cff64"
+    },
+    {
+      "fixture": "01a1eff6-6ed8-76a3-8793-fe3146f9dd5e",
+      "observedCompanionBuild": "0.1.0-91bd03ba76e9",
+      "date": "2026-11-18T18:44:05.125Z",
+      "runtimeVersion": "0.170.0",
+      "originalThreadPreserved": true,
+      "winnerIdentified": false,
+      "fullWinnerGuarantee": false,
+      "mainActions": 0,
+      "discussionJobs": 0,
+      "prompts": [
+        {
+          "requestId": "97",
+          "turnId": "01a1eff7-1903-7670-8e5b-50cdd7655bda",
+          "status": "superseded",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "This request is no longer answerable here. I will not send another response. Use the project conversation for new instructions."
+            }
+          ]
+        },
+        {
+          "requestId": "97",
+          "turnId": "01a1eff7-1903-7670-8e5b-50cdd7655bda",
+          "status": "closed_unknown",
+          "controlsRemoved": true,
+          "editConverged": true,
+          "messages": [
+            {
+              "bot": true,
+              "text": "Codex closed this request. Its API does not report which answer won. Replies here will not start new work."
+            },
+            {
+              "bot": true,
+              "text": "There is no confirmed acceptance for this response. I will not resend it or treat replies here as new work."
+            }
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "turnId": "01a1eff6-717b-7230-9442-53208a9383d1",
+          "labels": [],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "READY"
+            }
+          ]
+        },
+        {
+          "turnId": "01a1eff7-1903-7670-8e5b-50cdd7655bda",
+          "labels": [
+            "fixed-approval-restart-final-build"
+          ],
+          "status": "completed",
+          "outputs": [
+            {
+              "type": "agentMessage",
+              "text": "I’ll invoke the audit command once with the requested approval prompt."
+            },
+            {
+              "type": "commandExecution",
+              "output": "PIGEON-ARBITRATION-EXECUTED"
+            },
+            {
+              "type": "agentMessage",
+              "text": "Executed once successfully: `PIGEON-ARBITRATION-EXECUTED`"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

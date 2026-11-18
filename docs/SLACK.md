@@ -46,3 +46,5 @@ Questions now stay in a restricted conversational branch. Explicit instructions 
 main; native approval controls go to the original handler. Each MCP human request gets
 its own reply thread. Selecting a different project supersedes old pending requests
 and clears that discussion’s memory. See [architecture](ARCHITECTURE.md).
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).

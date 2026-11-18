@@ -52,3 +52,5 @@ removing its runtime directory.
 Upgrade with `pigeon setup`. Notification provenance repairs old unbound roots without guessing or overwriting an explicit selection. A quoted project name no longer changes a bound thread. Exact-thread backfill restores older visible updates when Slack still has them. Old pickers are replaced on backfill; new pickers are replaced after connection. Use “switch to …” or “sessions” only when you intend to change the thread’s main session. Missing/deleted Slack history is not fabricated.
 
 Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.
+
+Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).

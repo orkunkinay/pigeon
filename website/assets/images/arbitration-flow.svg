@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="title desc">
+<title id="title">Native request arbitration and honest outcomes</title><desc id="desc">Local Codex and a validated Slack response compete at the original runtime request. Closure removes Slack controls. Stock Codex does not supply the winner receipt.</desc>
+<rect width="760" height="300" rx="14" fill="#071b14"/>
+<g fill="none" stroke="#70c89f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22 30 Q124 24 225 31 L227 93 Q128 101 23 92 Z M23 138 Q125 132 225 139 L227 204 Q128 211 24 204 Z M302 81 Q420 73 528 81 L530 153 Q420 161 303 153 Z M578 82 Q653 75 735 83 L737 152 Q654 161 579 152 Z"/>
+<path d="M234 62 L276 62 L292 95 M286 88 L292 95 L283 95 M234 171 L276 171 L292 140 M283 141 L292 140 L291 150 M537 118 L568 118 M561 112 L568 118 L561 124"/>
+</g>
+<g fill="#e6f2eb" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle">
+<text x="125" y="56">Local Codex</text><text x="125" y="79" font-size="12">Original native prompt</text>
+<text x="125" y="164">Slack request thread</text><text x="125" y="188" font-size="12">Validate before submission</text>
+<text x="416" y="109">Codex arbitration</text><text x="416" y="135" font-size="12">Original pending request</text>
+<text x="656" y="108">Closure observed</text><text x="656" y="134" font-size="12">Remove controls</text>
+<text x="380" y="251" font-size="15">Winner unknown on stock 0.170.0. A send is not acceptance.</text>
+<text x="380" y="276" font-size="12" fill="#a6c3b4">Late replies stay in the closed request; they cannot start new work.</text>
+</g></svg>
