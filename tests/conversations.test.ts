@@ -212,9 +212,16 @@ test('selector is one-use, scoped, project grouped, and replaced by a durable ed
     const selected = selectors.resolve(id + ':1', 'D', 'root');
     assert.equal(selected.option.session, 'three');
     assert.throws(() => selectors.resolve(id + ':0', 'D', 'root'));
-    selectors.finish(id, 'Connected to Pigeon.');
+    store.enqueue('pending-question', 'D', 'root', 'Could you explain?');
+    store.state('pending-question', 'awaiting_selection');
+    selectors.connect(id, 'three', 'Connected to Pigeon.');
+    assert.equal(store.binding('D', 'root'), 'three');
+    assert.equal(store.queued()[0].id, 'pending-question');
+    assert.throws(() => selectors.connect(id, 'three', 'Duplicate'));
     assert.equal(selectors.edits()[0].ts, 'selector.ts');
     assert.equal(selectors.edits()[0].text, 'Connected to Pigeon.');
+    selectors.edit('expired:selector.ts', 'D', 'selector.ts', 'Expired');
+    assert.equal(selectors.edits().length, 1);
     assert.throws(() => selectors.resolve(id + ':0', 'D', 'root'));
   } finally {
     store.close();
@@ -258,6 +265,25 @@ test('internal purposes and legacy temp fixtures are hidden without hiding ordin
   try {
     store.conversations.internal('fork', 'discussion', 'main');
     assert.equal(store.conversations.isInternal('fork'), true);
+  } finally {
+    store.close();
+  }
+});
+
+test('switching sessions invalidates a former proposal even when switching back later', () => {
+  const store = new Store(':memory:');
+  try {
+    store.bind('D', 'root', 'first');
+    store.db.exec('CREATE TABLE discussions(channel TEXT,root TEXT,proposal TEXT)');
+    store.db
+      .prepare('INSERT INTO discussions VALUES(?,?,?)')
+      .run('D', 'root', 'Deploy the old plan');
+    store.bind('D', 'root', 'second');
+    store.bind('D', 'root', 'first');
+    assert.equal(
+      (store.db.prepare('SELECT proposal FROM discussions').get() as any).proposal,
+      null,
+    );
   } finally {
     store.close();
   }

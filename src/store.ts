@@ -72,6 +72,14 @@ export class Store {
           .run(channel, root, session);
       if (
         this.db
+          .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discussions'")
+          .get()
+      )
+        this.db
+          .prepare('UPDATE discussions SET proposal=NULL WHERE channel=? AND root=?')
+          .run(channel, root);
+      if (
+        this.db
           .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discussion_history'")
           .get()
       )

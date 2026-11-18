@@ -76,9 +76,10 @@ export class Selectors {
       throw Error('Selection expired');
     const option = JSON.parse(row.options)[Number(index)];
     if (!option) throw Error('Unknown selection');
-    this.store.db
+    const claim = this.store.db
       .prepare("UPDATE selectors SET status='resolving' WHERE id=? AND status='open'")
       .run(id);
+    if (claim.changes !== 1) throw Error('Selection already claimed');
     return { row, option };
   }
   finish(id: string, text: string) {
@@ -88,7 +89,37 @@ export class Selectors {
     this.store.db.prepare("UPDATE selectors SET status='selected' WHERE id=?").run(id);
     if (row.ts) this.edit(`selected:${id}`, row.channel, row.ts, text);
   }
+  connect(id: string, session: string, text: string) {
+    const row = this.store.db.prepare('SELECT * FROM selectors WHERE id=?').get(id) as any;
+    if (
+      !row ||
+      row.status !== 'resolving' ||
+      !JSON.parse(row.options).some((o: any) => o.session === session)
+    )
+      throw Error('Invalid selected session');
+    this.store.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.finish(id, text);
+      this.store.bind(row.channel, row.root, session);
+      this.store.db
+        .prepare(
+          "UPDATE inbox SET status='queued' WHERE channel=? AND root=? AND status='awaiting_selection' AND created>?",
+        )
+        .run(row.channel, row.root, Date.now() - 300000);
+      this.store.db.exec('COMMIT');
+    } catch (e) {
+      this.store.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
   edit(id: string, channel: string, ts: string, text: string) {
+    if (
+      id.startsWith('expired:') &&
+      this.store.db
+        .prepare("SELECT 1 FROM message_edits WHERE channel=? AND ts=? AND id LIKE 'selected:%'")
+        .get(channel, ts)
+    )
+      return;
     this.store.db
       .prepare('INSERT OR IGNORE INTO message_edits VALUES(?,?,?,?,0)')
       .run(id, channel, ts, text);

@@ -32,7 +32,18 @@ async function sessionList() {
   const rpc = new CodexRpc();
   try {
     await rpc.connect();
-    const recovery = new SessionRecovery(new CodexAdapter(rpc), () => false);
+    const hidden = new Set<string>();
+    try {
+      const db = new DatabaseSync(join(home, 'pigeon.sqlite'), { readOnly: true });
+      try {
+        if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='internal_sessions'").get())
+          for (const row of db.prepare('SELECT id FROM internal_sessions').all() as any[])
+            hidden.add(row.id);
+      } finally {
+        db.close();
+      }
+    } catch {}
+    const recovery = new SessionRecovery(new CodexAdapter(rpc), (id) => hidden.has(id));
     try {
       return await recovery.sessions();
     } finally {

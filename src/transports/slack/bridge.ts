@@ -180,14 +180,8 @@ export class SlackBridge {
           project: selected.project,
         });
         if (body.message?.ts && !row.ts) this.selectors.sent(row.id, body.message.ts);
-        this.selectors.finish(row.id, text);
-        store.bind(body.channel.id, root, selected.id);
         // Only pending read-only questions resume automatically; delayed execution controls never do.
-        store.db
-          .prepare(
-            "UPDATE inbox SET status='queued' WHERE channel=? AND root=? AND status='awaiting_selection' AND created>?",
-          )
-          .run(body.channel.id, root, Date.now() - 300000);
+        this.selectors.connect(row.id, selected.id, text);
       } catch {
         // Old unversioned controls can only be retired, never silently rebind a conversation.
         if (body.message?.ts)

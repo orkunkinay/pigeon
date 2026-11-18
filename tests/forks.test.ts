@@ -250,3 +250,61 @@ test('discussion reuses its branch, supplies fresh facts, hides external tools, 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a persisted branch is never reused without a current-connection subscription', async () => {
+  const store = new Store(':memory:');
+  const root = await mkdtemp(join(tmpdir(), 'pigeon-branch-restart-'));
+  const calls: string[] = [];
+  const rpc = {
+    connected: true,
+    version: '0.170.0',
+    async call(method: string, p: any) {
+      calls.push(method);
+      if (method === 'thread/unsubscribe') return {};
+      if (method === 'config/read') return { config: {} };
+      if (method === 'thread/start')
+        return {
+          thread: { id: 'new-fork', status: { type: 'idle' } },
+          sandbox: { type: 'readOnly', networkAccess: false },
+          approvalPolicy: 'never',
+        };
+      if (method === 'mcpServerStatus/list') return { data: [] };
+      if (method === 'turn/start') throw Error('End probe after fresh branch creation');
+      throw Error('Unexpected API ' + method);
+    },
+  };
+  const observation = {
+    async context() {
+      return { facts: 'Main is idle', thread: { status: { type: 'idle' } } };
+    },
+  };
+  const manager = new Discussions(store, rpc as any, observation as any, () => new Voice(), root);
+  store.bind('D', 'root', 'main');
+  store.db
+    .prepare('INSERT INTO discussions VALUES(?,?,?,?,?,?,?)')
+    .run('D', 'root', 'main', 'old-fork', 'context-snapshot', null, Date.now());
+  try {
+    manager.enqueue(
+      { id: 'question', channel: 'D', root: 'root', text: 'What was the original update?' },
+      {
+        id: 'main',
+        cwd: '/project',
+        project: 'project',
+        name: 'main',
+        status: 'idle',
+        source: 'cli',
+        updatedAt: 0,
+      },
+    );
+    await manager.tick();
+    for (let n = 0; n < 50 && !calls.includes('turn/start'); n++)
+      await new Promise((r) => setTimeout(r, 5));
+    assert.ok(calls.indexOf('thread/unsubscribe') < calls.indexOf('thread/start'));
+    assert.ok(!calls.includes('thread/read'));
+    assert.equal((store.db.prepare('SELECT fork FROM discussions').get() as any).fork, 'new-fork');
+  } finally {
+    await manager.close();
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

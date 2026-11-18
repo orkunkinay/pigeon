@@ -44,6 +44,7 @@ export class Discussions {
   private messages = new Map<string, string>();
   private closing = false;
   private forkTurns = new Map<string, number>();
+  private connectedForks = new Set<string>();
   constructor(
     private store: Store,
     private rpc: CodexRpc,
@@ -77,6 +78,7 @@ export class Discussions {
     await this.rpc.call('thread/unsubscribe', { threadId: fork }).catch(() => {});
     this.store.db.prepare('UPDATE discussions SET fork=NULL WHERE fork=?').run(fork);
     this.forkTurns.delete(fork);
+    this.connectedForks.delete(fork);
     const workspace = this.store.db
       .prepare('SELECT path FROM fork_workspaces WHERE fork=?')
       .get(fork) as any;
@@ -211,6 +213,10 @@ export class Discussions {
       state = undefined;
     }
     let fork = state?.fork;
+    if (fork && !this.connectedForks.has(fork)) {
+      await this.retire(fork);
+      fork = undefined;
+    }
     if (fork && (this.forkTurns.get(fork) || 0) >= 16) {
       await this.retire(fork);
       fork = undefined;
@@ -260,6 +266,7 @@ export class Discussions {
       if (!created.thread?.id || created.thread.id === row.main)
         throw Error('Discussion needs an independent thread identity');
       fork = created.thread.id;
+      this.connectedForks.add(fork);
       this.store.conversations.internal(fork, 'discussion', row.main);
       this.store.db.prepare('INSERT OR REPLACE INTO fork_workspaces VALUES(?,?)').run(fork, cwd);
       this.store.db
@@ -357,6 +364,7 @@ export class Discussions {
       .run(row.id);
   }
   disconnect() {
+    this.connectedForks.clear();
     for (const waiter of this.waiters.values()) {
       clearTimeout(waiter.timer);
       waiter.reject(Error('Discussion disconnected'));
@@ -369,5 +377,9 @@ export class Discussions {
     this.closing = true;
     this.disconnect();
     while (this.active.size) await new Promise((r) => setTimeout(r, 25));
+    for (const row of this.store.db
+      .prepare('SELECT fork FROM discussions WHERE fork IS NOT NULL')
+      .all() as any[])
+      await this.retire(row.fork);
   }
 }

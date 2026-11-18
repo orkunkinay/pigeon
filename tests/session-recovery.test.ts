@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { SessionRecovery } from '../src/core/recovery.js';
 import { MainController } from '../src/core/controller.js';
 import { Store } from '../src/store.js';
-test('session selection rejects substring guesses and a different named project in a bound thread', () => {
+test('session selection rejects substring guesses and preserves an established binding', () => {
   const recovery = new SessionRecovery({} as any, () => false);
   const a = {
     id: 'a',
