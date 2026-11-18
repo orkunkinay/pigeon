@@ -124,3 +124,17 @@ test('restart keeps acceptance unknown, rejects old tokens, and only fresh nativ
     f.store.close();
   }
 });
+
+test('uncertain prompt creation is not replayable authority', () => {
+  const f = fixture();
+  try {
+    f.approvals.postFailed(f.token);
+    assert.equal(f.approvals.status(f.token).status, 'uncertain');
+    assert.throws(() =>
+      f.approvals.submit(f.token, 'D', 'question', { answers: { q: { answers: ['Amber'] } } }),
+    );
+    assert.equal(f.sent.length, 0);
+  } finally {
+    f.store.close();
+  }
+});

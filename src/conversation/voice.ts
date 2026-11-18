@@ -54,6 +54,8 @@ export function changePersonality(
   return personality({ ...input, [key]: key === 'address' && value === 'none' ? null : value });
 }
 const en = {
+  nativePromptUnknown:
+    'I could not confirm delivery of the native request. Answer it in Codex; I will not repost an uncertain prompt.',
   excerptNote: 'Excerpt — ask for the full reply if you need it.',
   paired: 'We’re connected. Send “sessions” and pick the project you want to talk to.',
   choose: 'Which project are we talking about? Pick one below; this thread will stay connected.',
@@ -152,6 +154,8 @@ const en = {
 };
 export type Phrase = keyof typeof en;
 const es: Record<Phrase, string> = {
+  nativePromptUnknown:
+    'No pude confirmar la entrega de la solicitud. Responde en Codex; no volveré a publicar un mensaje incierto.',
   nativeClosedUnknown:
     'Codex cerró esta solicitud. Su API no indica qué respuesta ganó. Las respuestas aquí no iniciarán trabajo nuevo.',
   nativeUncertain:
@@ -253,6 +257,8 @@ const es: Record<Phrase, string> = {
   drySuccess: 'Aburrido, en el buen sentido.',
 };
 const tr: Record<Phrase, string> = {
+  nativePromptUnknown:
+    'İsteğin iletildiği doğrulanamadı. Codex üzerinden yanıtla; belirsiz istemi tekrar yayımlamayacağım.',
   nativeClosedUnknown:
     'Codex bu isteği kapattı. API hangi yanıtın kazandığını bildirmiyor. Buradaki yanıtlar yeni iş başlatmaz.',
   nativeUncertain:

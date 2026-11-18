@@ -83,6 +83,21 @@ export class Approvals {
         .prepare('UPDATE native_messages SET desired=desired+1 WHERE token=?')
         .run(token);
   }
+  postFailed(token: string) {
+    this.change(token, 'uncertain', 'pending');
+    const row = this.store.db
+      .prepare(
+        'SELECT a.channel,n.origin_root FROM approvals a JOIN native_messages n USING(token) WHERE token=?',
+      )
+      .get(token) as any;
+    if (row)
+      this.store.post(
+        `native-post-unknown:${token}`,
+        row.channel,
+        row.origin_root,
+        this.voice().say('nativePromptUnknown'),
+      );
+  }
   edits(): any[] {
     return (
       this.store.db

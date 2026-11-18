@@ -53,6 +53,7 @@ export class SlackBridge {
   readonly controller: MainController;
   readonly selectors: Selectors;
   private botUser?: string;
+  private promptClient: WebClient;
   private nextHistoryAt = 0;
   private stopAgentCalls?: () => Promise<void>;
   constructor(
@@ -77,6 +78,7 @@ export class SlackBridge {
       retryConfig: { retries: 0 },
       rejectRateLimitedCalls: true,
     });
+    this.promptClient = humanClient;
     this.human = new HumanCommunication(
       store,
       () => this.voice,
@@ -412,6 +414,15 @@ export class SlackBridge {
       return;
     }
     const bound = this.store.binding(channel, root);
+    if (!bound && !['discuss', 'status', 'sessions'].includes(intent)) {
+      const source = this.store.db
+        .prepare("SELECT ts FROM conversation_events WHERE id=? AND source='human'")
+        .get(`slack:${id}`) as any;
+      if (!source || source.ts !== root) {
+        await this.choose(channel, root);
+        return;
+      }
+    }
     // An established conversation resolves by identity, never by quoted project names.
     const switching =
       /^(?:please\s+)?(?:switch|connect|change)(?:\s+(?:me|this thread|session|project))*\s+to\s+/i.test(
@@ -786,7 +797,9 @@ export class SlackBridge {
               continue;
             }
           }
-          const posted = await this.app.client.chat.postMessage({
+          const posted = await (
+            row.id.startsWith('approval:') ? this.promptClient : this.app.client
+          ).chat.postMessage({
             channel: row.channel,
             thread_ts: row.root || undefined,
             text: row.text,
@@ -802,6 +815,10 @@ export class SlackBridge {
           if (row.id.startsWith('selector:') && posted.ts)
             this.selectors.sent(row.id.slice(9), posted.ts);
         } catch {
+          if (row.id.startsWith('approval:')) {
+            this.approvals.postFailed(row.id.slice(9));
+            this.store.discard(row.id);
+          }
           this.nextPostAt = Date.now() + 30000;
           failure('slack_delivery');
           break;

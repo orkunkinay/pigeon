@@ -1,3 +1,4 @@
+import { Approvals } from '../src/approvals.js';
 import { Notifications } from '../src/conversation/notifications.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -106,7 +107,7 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
   };
   const route = (id: string, text: string) =>
     (SlackBridge.prototype as any).route.call(context, { id, channel: 'D', root: 'root', text });
-  return { store, delivered, adapter, route, discussions, goal, nativeCalls };
+  return { store, delivered, adapter, route, discussions, goal, nativeCalls, context };
 }
 test('status followed by unknown failure details queues discussion and never delivers to main', async () => {
   const { store, delivered, route } = setup();
@@ -246,6 +247,22 @@ test('confirmed handoff delivers the canonical instruction, not raw assent or UI
     assert.equal(f.delivered.length, 1);
     assert.match(f.delivered[0], /Validate the migration without changing constraints/);
     assert.doesNotMatch(f.delivered[0], /Yes please|human-visible proposed instruction/);
+  } finally {
+    f.store.close();
+  }
+});
+
+test('late native text cannot become work in a controllable main session', async () => {
+  const f = setup();
+  try {
+    f.context.approvals = new Approvals(f.store, { connected: true } as any);
+    f.store.db
+      .prepare('INSERT INTO native_roots VALUES(?,?,?,?)')
+      .run('D', 'root', 'original', 'closed-token');
+    await f.route('late-answer', 'Run the tests instead.');
+    assert.equal(f.delivered.length, 0);
+    assert.equal(f.store.db.prepare('SELECT count(*) AS n FROM discussion_jobs').get()?.n, 0);
+    assert.ok(f.store.outgoing().some((r) => /no longer answerable/.test(r.text)));
   } finally {
     f.store.close();
   }
