@@ -86,12 +86,19 @@ export class CodexAdapter {
     }
     return thread;
   }
-  async deliver(id: string, text: string, messageId: string) {
+  async deliver(
+    id: string,
+    text: string,
+    messageId: string,
+    options: { requireIdle?: boolean } = {},
+  ) {
     await this.attach(id);
     const thread = await this.snapshot(id);
     const active = thread.turns?.findLast((t: any) => t.status === 'inProgress');
     const input = [{ type: 'text', text, text_elements: [] }];
     // A steer race fails explicitly; never retry it as a new turn.
+    if (active && options.requireIdle)
+      throw new Error('Session became active; continuation was not sent.');
     if (active)
       return {
         mode: 'steered',

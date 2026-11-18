@@ -46,19 +46,22 @@ test('recovery accepts canonical aliases but rejects a changed project before ex
       return [];
     },
     rpc: {
-      async call() {
-        return { thread: { id: 'original', cwd: target } };
+      async call(method: string) {
+        if (method === 'thread/turns/list') return { data: [] };
+        return { thread: { id: 'original', cwd: target, status: { type: 'notLoaded' } } };
       },
     },
     async deliver() {
       delivered++;
-      return { mode: 'started' };
+      return { mode: 'started', turn: { id: 'continued' } };
     },
   };
   const recovery = new SessionRecovery(adapter as any, () => false);
   try {
     await recovery.resume(session, 'Continue', 'first');
     assert.equal(delivered, 1);
+    recovery.operations.transition('first', 'COMPLETED');
+    recovery.operations.store.db.prepare('UPDATE recovery_operations SET created=0').run();
     target = await realpath(other);
     await assert.rejects(recovery.resume(session, 'Continue', 'second'), /identity changed/);
     assert.equal(delivered, 1);
@@ -119,6 +122,9 @@ test('saved conversation discovery never resumes work; explicit recovery preserv
     rpc: {
       async call(method: string, params: any) {
         calls.push({ method, params });
+        if (method === 'thread/read')
+          return { thread: { ...session, status: { type: loaded ? 'idle' : 'notLoaded' } } };
+        if (method === 'thread/turns/list') return { data: [] };
         if (method === 'thread/list')
           return {
             data: [

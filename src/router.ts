@@ -13,10 +13,10 @@ export type Intent =
 export type RouteCategory =
   'DISCUSS' | 'STATUS' | 'INSTRUCT' | 'INTERRUPT' | 'RESUME' | 'APPROVAL_RESPONSE' | 'CLARIFY';
 export function classify(text: string): Intent {
-  const t = normalized(text);
+  const t = normalized(text).replace(/^pigeon[, ]+/, '');
   if (/^(hey|hi|hello|hola|merhaba)$/.test(t)) return 'status';
   if (
-    /^(sessions|projects|list sessions|show sessions|help|what unfinished sessions do i have)$/.test(
+    /^(sessions|projects|list sessions|show sessions|help|what unfinished sessions do i have|what sessions do i have|what sessions are stopped|which ones are stopped|what's still unfinished|what's unfinished|which projects are unfinished)$/.test(
       t,
     )
   )
@@ -27,7 +27,12 @@ export function classify(text: string): Intent {
     )
   )
     return 'interrupt';
-  if (/^(?:continue|resume|restart|pick up where we left off)(?:\s|$)/.test(t)) return 'resume';
+  if (
+    /^(?:(?:please|okay|ok)[, ]+)*(?:continue|resume|restart|pick up where we left off)(?:\s|$)/.test(
+      t,
+    )
+  )
+    return 'resume';
   if (
     /^(status|any updates|are you stuck|what are you doing|how.s it going|hey,? (what are you doing|how.s it going)|how are the tests going|what's failing|what is failing|what failed|which tests are failing|how is it going|how's it going|how are things|any news|what's happening|cómo va|como va|qué está fallando|nasıl gidiyor|durum ne)$/.test(
       t,

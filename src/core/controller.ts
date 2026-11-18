@@ -2,6 +2,7 @@ import type { Store } from '../store.js';
 import type { CodexAdapter, Session } from '../runtimes/codex/adapter.js';
 import type { RpcMessage } from '../runtimes/codex/rpc.js';
 import type { SessionRecovery } from './recovery.js';
+import { RecoveryError } from './recovery-operations.js';
 export class MainController {
   constructor(
     private store: Store,
@@ -48,9 +49,10 @@ export class MainController {
         .run(outcome?.status || 'accepted', turn, Date.now(), row.id);
       return result as any;
     } catch (e) {
+      const state = e instanceof RecoveryError && e.code !== 'UNCERTAIN' ? 'failed' : 'uncertain';
       this.store.db
-        .prepare("UPDATE control_actions SET state='uncertain',updated=? WHERE id=?")
-        .run(Date.now(), row.id);
+        .prepare('UPDATE control_actions SET state=?,updated=? WHERE id=?')
+        .run(state, Date.now(), row.id);
       throw e;
     }
   }
@@ -63,6 +65,8 @@ export class MainController {
         : m.method === 'turn/completed'
           ? p.turn.status
           : undefined;
+    if (m.method === 'turn/completed')
+      this.recovery.operations?.complete(p.threadId, p.turn.id, p.turn.status);
     if (m.method === 'turn/completed')
       this.store.db
         .prepare('INSERT OR REPLACE INTO turn_outcomes VALUES(?,?,?,?,?)')

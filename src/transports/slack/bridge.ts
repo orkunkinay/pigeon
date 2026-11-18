@@ -61,7 +61,7 @@ export class SlackBridge {
     this.voice = new Voice(config.personality);
     this.observation = new Observation(store, this.adapter);
     this.discussions = new Discussions(store, this.rpc, this.observation, () => this.voice);
-    this.recovery = new SessionRecovery(this.adapter, (id) => this.discussions.owns(id));
+    this.recovery = new SessionRecovery(this.adapter, (id) => this.discussions.owns(id), store);
     this.controller = new MainController(store, this.adapter, this.recovery, (id) =>
       this.discussions.owns(id),
     );
