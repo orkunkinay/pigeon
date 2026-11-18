@@ -1,7 +1,7 @@
 {
-  "date": "2026-11-18T15:20:17.305992+00:00",
-  "sourceCommit": "b2d25c7d894916e0e783db8c8bec4ca7a8f1bd27",
-  "testsPassed": 106,
+  "date": "2026-11-18T18:57:47.768896+00:00",
+  "sourceCommit": "7f8846ab1c39d3ce6a4575fd2815a0c6084d91a5",
+  "testsPassed": 119,
   "typecheckPassed": true,
   "formatCheckPassed": true,
   "skillValidatorPassed": true,
@@ -24,13 +24,13 @@
   },
   "historySecretScan": {
     "passed": true,
-    "blobsScanned": 603,
+    "blobsScanned": 690,
     "scope": "Slack and OpenAI token text patterns; not a general secret detector."
   },
   "artifact": {
     "filename": "pigeon-dev-cli-0.1.0.tgz",
-    "bytes": 163557,
-    "sha256": "39bdd6f4885fac2a7f61ce46b0ad72d700ea0ea7938439f23bf15bdfec644133"
+    "bytes": 171186,
+    "sha256": "5a176a22403e1c8e627ab469e634579a7779723e134242d369ca42562f6a3b9b"
   },
   "globalApprovalPolicyChanged": false,
   "remotePublicationPerformed": false,
@@ -41,7 +41,11 @@
     "Companion mid-dispatch recovery tested with SQLite reopen and mocked runtime, not a production service kill.",
     "Physical sleep, network loss, reboot and production daemon crash remain uncertified.",
     "Native live-only discovery/join is not atomic.",
-    "New native goal routing passed real Codex RPC and bridge regression tests; real Slack browser ingress was unavailable because AgentLane required lane preparation."
+    "New native goal routing passed real Codex RPC and bridge regression tests; real Slack browser ingress was unavailable because AgentLane required lane preparation.",
+    "Stock Codex has no winner-specific native acceptance receipt; the full first-valid-answer-wins definition remains unmet.",
+    "Invalid Pigeon submissions are blocked. A malformed external client can still consume a stock Codex callback; the upstream patch is not built or installed.",
+    "MCP questions remain Slack-only; native MCP elicitation is not implemented.",
+    "Arbitration tests exercised real companion restart and isolated component reopen, not a Codex daemon crash or physical network/sleep fault."
   ],
   "conversationMemoryEvidence": "docs/conversation-memory-proof.json",
   "browserConversationEvidence": "docs/browser-conversation-proof.json",
@@ -56,5 +60,19 @@
   "nativeSidebarOverrideClaimed": false,
   "nativeGoalEvidence": "docs/native-goal-proof.json",
   "nativeGoalSlackCheck": "docs/native-goal-slack-check.json",
-  "nativeGoalRealSlackIngressVerified": false
+  "nativeGoalRealSlackIngressVerified": false,
+  "nativeArbitrationEvidence": [
+    "docs/arbitration-runtime-proof.json",
+    "docs/arbitration-slack-proof.json",
+    "docs/arbitration-cleanup.json"
+  ],
+  "realArbitrationRuntimeCases": 20,
+  "nativeWinnerGuarantee": false,
+  "mcpQuestionAnswerScope": "slack-only",
+  "upstreamArbitrationPatch": "upstream/verification.json",
+  "arbitrationDiagram": {
+    "asset": "website/assets/images/arbitration-flow.svg",
+    "sourceAndLinksChecked": true,
+    "pixelRenderVerified": false
+  }
 }
