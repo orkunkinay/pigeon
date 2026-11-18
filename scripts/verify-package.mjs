@@ -58,7 +58,10 @@ try {
     let calls=0;const store=new Store(${JSON.stringify(join(state, 'recovery-check.sqlite'))});
     const manager=new SessionRecovery({rpc:{call(){calls++;throw Error('No automatic execution allowed');}}},()=>false,store);
     assert.ok(store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='recovery_operations'").get());
-    assert.equal(manager.operations.diagnostics().length,0);assert.equal(calls,0);store.close();
+    assert.equal(manager.operations.diagnostics().length,0);assert.equal(calls,0);
+    store.bind('D','root','main');store.conversations.record({id:'root-event',channel:'D',root:'root',session:'main',source:'main',text:'PACKAGED-MEMORY-37',ts:'root',state:'delivered'});
+    assert.match(store.conversations.context('D','root','main','Remember the update'),/PACKAGED-MEMORY-37/);
+    assert.ok(store.db.prepare("SELECT 1 FROM sqlite_master WHERE name='internal_sessions'").get());store.close();
   `,
     ],
     { env: { ...process.env, PIGEON_HOME: state } },
@@ -77,6 +80,7 @@ try {
     recoverySchemaInitialized: true,
     noExecutionOnInitialization: true,
     recoverySkillPackaged: true,
+    conversationJournalVerified: true,
     totalInstallAndStageMs: Math.round(performance.now() - started),
     tarballBytes: (await stat(tar)).size,
   };
