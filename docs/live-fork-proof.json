@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-18T11:55:33.700Z",
+  "main": "01a1ee7d-d2a7-7e90-8c63-37079de6d80c",
+  "activeTurn": "01a1ee7f-869b-7510-99ac-5a2e06753018",
+  "fork": "01a1ee81-e54b-7fb3-be7c-e9d757b0b9ac",
+  "kind": "native-fork",
+  "discussionReplies": 2,
+  "sameBranch": true,
+  "mainStillRunning": true,
+  "mainUserItemsIncludingOriginal": 1,
+  "questionLatencyMs": [
+    6600,
+    4380
+  ],
+  "note": "Actual authenticated Slack questions; disposable original main worker. No performance baseline or broad latency guarantee.",
+  "verifiedAt": "2026-11-18T12:03:03.472Z",
+  "runtimeVersion": "0.170.0",
+  "instructionReachedOriginalMain": true,
+  "activeSteerTurn": "01a1ee83-f94b-7fb2-b686-e75d9422f49a",
+  "activeSteerPreservedTurn": true,
+  "exactMainInterrupted": true,
+  "savedConversationUnloadedBeforeExplicitResume": true,
+  "recoveryTurn": "01a1ee87-e888-7a90-b5eb-15b7e498a0f3",
+  "recoveredSameThread": true,
+  "recoveredSteeringMarker": true,
+  "recoveredSandbox": {
+    "type": "readOnly",
+    "networkAccess": false
+  },
+  "recoveredApprovalPolicy": "on-request",
+  "independentCodingWorkerCreated": false,
+  "limitations": [
+    "One disposable main; no statistical latency baseline.",
+    "Saved conversation recovery, not restoration of a killed command.",
+    "A configuration incompatibility and canonical-path check initially failed closed before fixes."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-18T12:07:42.703Z",
+  "runtimeVersion": "0.170.0",
+  "main": "01a1ee7d-d2a7-7e90-8c63-37079de6d80c",
+  "fork": "01a1ee8e-413d-7942-bd72-743a8d467ea5",
+  "sandbox": {
+    "type": "readOnly",
+    "networkAccess": false
+  },
+  "productionShellDisabled": true,
+  "observedOSWriteDenial": true,
+  "fileAbsent": true,
+  "method": "Native fork reports readOnly; the matching vendor binary separately runs touch under its :read-only profile. This is an actual kernel denial, not a model-refusal claim.",
+  "denial": "touch: /var/folders/g8/31llxq_d46gdynjyr71stwdr0000gn/T/pigeon-live-fork-Zm7rgh/SHOULD-NOT-EXIST: Operation not permitted"
+}
