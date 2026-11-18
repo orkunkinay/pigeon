@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-18T13:40:52.785Z",
+  "runtime": "0.170.0",
+  "realCodexReasoning": true,
+  "actualSlackNotificationRead": true,
+  "notificationMarkerRecalled": true,
+  "followupAfterLocalDatabaseAndRuntimeClientRestart": true,
+  "contextCharacters": [
+    267,
+    449
+  ],
+  "contextBudget": 12000,
+  "mainSessionBindingPreserved": true,
+  "actualSlackSelectorReplaced": true,
+  "pendingQuestionRequeuedOnce": true,
+  "staleSelectionRejected": true,
+  "inputSource": "Synthetic questions and selection in an isolated Store; real Codex runtime and Slack API. Browser bridge unavailable, so no authenticated human click claimed."
+}
