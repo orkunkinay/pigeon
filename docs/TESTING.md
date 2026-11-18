@@ -115,7 +115,7 @@ and `fork-era-approval-proof.json` for identifiers and assertions.
 | Saved session recovery | Verified, real Slack/runtime | Disposable thread unloaded before explicit continue; same ID, canonical cwd, marker history, and native permissions restored. |
 | Native approval independent of fork | Verified, real Slack/runtime | Harmless printf approved once via authenticated UI; original main completed. |
 | Multiple session isolation | Local regression + earlier two-worker live evidence | Cross-project ambiguity, stale bindings, and rebind invalidation tested; no large-scale stress claim. |
-| Skill awareness | Verified in earlier fresh-session tests | Agent discovered skill and called MCP without Pigeon in prompt; see awareness proof files and agent integration. |
+| Skill awareness | Verified again after this upgrade | Fresh agent read the updated skill and asked/received/reported a real correlated Slack test reply without Pigeon in the prompt; `awareness-ask-proof.json`. |
 | Installation/upgrade | Local integration + clean package | Owned skill references and awareness upgrade idempotently; customized files preserved. No fresh-Mac certification. |
 | Crash/idempotency | Local integration | Uncertain instructions and discussions are not replayed; pending request/session correlation and durable memory tested. |
 | Non-interference | Verified functionally, limited benchmark | Question replies took 6,600 and 4,380 ms while main continued. No matched baseline or statistical latency-overhead claim. |

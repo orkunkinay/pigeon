@@ -1,40 +1,41 @@
 {
-  "date": "2026-11-18T11:26:43.789495+00:00",
-  "sourceCommit": "4e1df8fed9b2588fa812bfe4545a83b47d3b5127",
+  "date": "2026-11-18T12:46:54.583379+00:00",
+  "sourceCommit": "8c1cdf10e1b11e6a2b3a4d75d9f219d2c3db6438",
+  "gitIdentity": {
+    "name": "orkunkinay",
+    "email": "orkunkinay@sabanciuniv.edu"
+  },
   "slackConnected": true,
   "codexConnected": true,
-  "actualProjectSessionMapped": true,
+  "runtimeVersion": "0.170.0",
+  "discussionProfileVerified": true,
   "durableLaunchAgentInstalled": true,
-  "botScopes": [
-    "chat:write",
-    "im:history"
-  ],
-  "developmentBotTokenRevokedAndReplaced": true,
+  "testsPassed": 67,
+  "typecheckPassed": true,
+  "formatCheckPassed": true,
+  "skillValidatorPassed": true,
   "historySecretScan": {
     "passed": true,
-    "blobsScanned": 268,
+    "blobsScanned": 408,
     "scope": "Text patterns for Slack and OpenAI token formats; not a general secret detector."
   },
   "artifact": {
     "filename": "pigeon-dev-cli-0.1.0.tgz",
-    "bytes": 89817,
-    "sha256": "acf886dbe14cdc065d1bd82cb511118f9b8eaa925fe28a84f864f66dcface5fb"
+    "bytes": 107841,
+    "sha256": "bd4a762c3ccc942989be2c3c71674178f6ebc09505dbb9442c8e9c16f4f397e3"
   },
+  "cleanPackageEvidence": "docs/package-proof.json",
+  "forkContinuityEvidence": "docs/live-fork-proof.json",
+  "kernelSandboxEvidence": "docs/sandbox-denial-proof.json",
+  "nativeApprovalEvidence": "docs/fork-era-approval-proof.json",
+  "freshSkillQuestionEvidence": "docs/awareness-ask-proof.json",
+  "globalApprovalPolicyChanged": false,
   "remotePublicationPerformed": false,
-  "personalityVerification": {
-    "testsPassed": 44,
-    "liveEvidence": "docs/personality-proof.json",
-    "voice": "colleague",
-    "shortConversationExpiry": false
-  },
-  "agentIntegration": {
-    "testsPassed": 54,
-    "skillDiscovered": true,
-    "mcpToolsVerified": true,
-    "registrationEnabled": true,
-    "freshSessionNotificationEvidence": "docs/awareness-notify-proof.json",
-    "correlatedReplyEvidence": "docs/awareness-ask-proof.json",
-    "globalApprovalPolicyChanged": false,
-    "cleanPackageVerified": true
-  }
+  "limitations": [
+    "Discussion isolation profile verified only on daemon 0.170.0.",
+    "Saved conversation recovery is not a terminated execution checkpoint.",
+    "History fallback contains bounded observed facts, not complete activity.",
+    "Native live-only check and join are not atomic.",
+    "Physical sleep, reboot, network loss and daemon restart not certified."
+  ]
 }

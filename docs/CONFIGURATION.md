@@ -15,7 +15,8 @@ pigeon voice
 pigeon uninstall
 ```
 
-`pigeon voice --help` lists lightweight voice settings: formality, humour, verbosity,
+`pigeon voice` shows the current preferences; use `pigeon voice set OPTION VALUE`
+to change lightweight settings: formality, humour, verbosity,
 proactiveness, preferred language, and form of address. The default is `colleague`.
 Personality changes presentation, never observed facts or execution permissions.
 See [personality](PERSONALITY.md) for examples and notification policies.
