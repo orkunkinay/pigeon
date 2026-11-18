@@ -28,7 +28,7 @@ export function classify(text: string): Intent {
   )
     return 'interrupt';
   if (
-    /^(?:(?:please|okay|ok)[, ]+)*(?:continue|resume|restart|pick up where we left off)(?:\s|$)/.test(
+    /^(?:(?:please|okay|ok)[, ]+)*(?:continue|resume|restart|pick up where we left off)(?:\s|[.!,:;]|$)/.test(
       t,
     )
   )

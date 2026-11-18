@@ -212,6 +212,7 @@ test('asking about stopped sessions is read-only; explicit natural continuation 
     'Okay, continue.',
     'Please resume yesterday’s session.',
     'Restart the browser tests.',
+    'Continue. First inspect partial work.',
   ])
     assert.equal(classify(message), 'resume');
   for (const message of [
