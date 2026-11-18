@@ -84,3 +84,5 @@ watches. Resuming saved work requires an explicit human request, preserves nativ
 permissions, and validates thread identity and canonical cwd. It is not process
 checkpoint restoration. The live-only check and join remain two server calls; see
 [upstream limitations](docs/UPSTREAM.md) for the residual writer-ownership race.
+
+Recovery persists bounded local verification context and metadata-only audit phases. A per-session SQLite uniqueness constraint coordinates attempts, and Codex’s native writer lock remains authoritative across processes. Pending requests block new recovery turns. Fixed Git inspection disables optional locks and fsmonitor; it does not run project scripts. External side effects remain the original agent’s responsibility to verify. Uncertain dispatch is quarantined rather than retried.

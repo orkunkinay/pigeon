@@ -42,3 +42,5 @@ Native approvals have their own short expiry; ordinary dialogue does not expire 
 Setup and uninstall edit only owned records/files. Modified skill or MCP configuration
 is preserved for review rather than overwritten. Uninstall does not remove Codex,
 project files, or Slack's copies of messages.
+
+Recovery has no automatic execution-resumption setting. Normal reconnect restores communication only. The default 30-second completed-attempt coalescing window is independent from request expiry and conversation memory. `sessions` lists saved as well as live conversations; `doctor` reads persisted recovery diagnostics without modifying active attempts. See [recovery](RECOVERY.md).

@@ -63,6 +63,14 @@ Slack requires an app installation and a Socket Mode token once. This preview’
 standalone installer still asks you to transfer those two tokens into its local
 form. It does not offer a fictional one-click OAuth flow. See [Slack setup](docs/SLACK.md).
 
+## Pick up where you left off
+
+Your agent stopped. Your conversation didn’t disappear. Say “Continue AgentLane”
+to recover the original saved thread. Pigeon checks pending requests and current
+state, captures partial-work evidence, and asks main to verify unfinished operations
+before continuing. Duplicate continuations are coalesced; uncertain delivery is never
+replayed. This recovers conversation, not a terminated process. See [recovery](docs/RECOVERY.md).
+
 ## Talk naturally
 
 | Message | What Pigeon does |

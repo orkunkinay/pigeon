@@ -42,3 +42,7 @@ removing its runtime directory.
 - “Continue” requires a unique project/thread. Select a saved conversation, then explicitly request continuation. A missing directory or changed canonical project identity blocks execution.
 - Old approval buttons become invalid after restart, expiry, or rebinding. Use a fresh runtime request or resolve locally. A casual “yes” cannot replace native approval controls.
 - For expired or revoked Slack credentials, use `pigeon setup --reconnect`. Normal upgrades use `pigeon setup` and do not require copying tokens again.
+
+## Recovery failure categories
+
+`pigeon doctor` reports the latest recovery category. `WRITER_CONFLICT` requires the original owner to release the saved thread; Pigeon never breaks a lock. `BLOCKED` requires the current human request or fresh native approval. `DIRECTORY_UNAVAILABLE` requires restoring access to the original project directory. `IDENTITY_CHANGED` fails before execution. `UNCERTAIN` or `RUNTIME_DISCONNECTED` means no automatic replay: inspect the original session and native result. See [recovery](RECOVERY.md).
