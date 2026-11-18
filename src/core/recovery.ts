@@ -108,6 +108,11 @@ export class SessionRecovery {
       threadId: session.id,
       includeTurns: false,
     });
+    if (!['notLoaded', 'idle', 'active', 'systemError'].includes(metadata.status?.type))
+      throw new RecoveryError(
+        'UNSUPPORTED_RUNTIME',
+        'Codex returned an unknown session state. I haven’t resumed execution.',
+      );
     if (metadata.id !== session.id)
       throw new RecoveryError(
         'IDENTITY_CHANGED',
@@ -270,6 +275,11 @@ export class SessionRecovery {
           'Runtime identity changed; no execution was requested.',
         );
       const current = await this.inspect(session);
+      if (!current.loaded)
+        throw new RecoveryError(
+          'RUNTIME_UNAVAILABLE',
+          'The original session unloaded during recovery. No continuation was sent.',
+        );
       if (current.blocked)
         throw new RecoveryError(
           'BLOCKED',

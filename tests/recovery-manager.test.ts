@@ -254,3 +254,16 @@ test('a durable human question blocks continuation until its actual answer is re
     await f.close();
   }
 });
+
+test('unrecognized native state fails closed rather than treating the session as idle', async () => {
+  const f = await fixture();
+  try {
+    f.runtime.status = { type: 'unknown-future-state', activeFlags: [] };
+    await assert.rejects(f.manager.resume(f.session, 'Continue', 'one'), /unknown session state/);
+    assert.equal(f.runtime.deliveries, 0);
+    assert.ok(!f.calls.includes('thread/resume'));
+    assert.equal(f.manager.operations.get('one').error, 'UNSUPPORTED_RUNTIME');
+  } finally {
+    await f.close();
+  }
+});

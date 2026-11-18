@@ -40,7 +40,8 @@ test('recovery accepts canonical aliases but rejects a changed project before ex
   await mkdir(other);
   await symlink(project, alias);
   let target = await realpath(project),
-    delivered = 0;
+    delivered = 0,
+    loaded = false;
   const session = {
     id: 'original',
     project: 'project',
@@ -57,7 +58,10 @@ test('recovery accepts canonical aliases but rejects a changed project before ex
     rpc: {
       async call(method: string) {
         if (method === 'thread/turns/list') return { data: [] };
-        return { thread: { id: 'original', cwd: target, status: { type: 'notLoaded' } } };
+        if (method === 'thread/resume') loaded = true;
+        return {
+          thread: { id: 'original', cwd: target, status: { type: loaded ? 'idle' : 'notLoaded' } },
+        };
       },
     },
     async deliver() {
