@@ -15,8 +15,10 @@ desc: What Pigeon is, how the docs are organised, and what is verified.
                                    ← observed activity, requests, results ←</code></pre></div>
 <p>Two things are worth knowing up front, because the rest of the docs build on them:</p>
 <ul>
-<li><strong>Messages are routed by simple, deterministic rules.</strong> A fixed set of phrases is answered locally from observed state. Everything else goes to Codex as an instruction. <a href="routing.html">Read the exact rules.</a></li>
+<li><strong>Messages are routed by simple, deterministic rules.</strong> A fixed set of phrases is answered locally from observed state. Other questions stay in a restricted discussion branch; explicit instructions reach main. <a href="routing.html">Read the exact rules.</a></li>
 <li><strong>Discussion and execution are separate.</strong> Questions use restricted branches; explicit instructions target main. Saved recovery restores conversation, not a process. <a href="sessions.html">Sessions and recovery</a> explains what that means.</li>
 </ul>
 <h2>About the screenshots</h2>
 <p>Slack's developer pages need a signed-in browser. These docs label every visual honestly: <span class="pill ok">Real rendering</span> means it was rendered from Pigeon's actual markup or output, and <span class="pill exp">Illustrative diagram</span> means it is a drawing of a Slack page with numbered callouts, not a captured screenshot. Slack's labels change over time; if a button is worded differently, follow the highlighted position and the text in the step.</p>
+
+<p>Notification threads retain their original session and source-attributed memory. See <a href="memory.html">conversation memory</a> for sticky ownership, bounded retrieval and the picker lifecycle.</p>

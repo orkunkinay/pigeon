@@ -22,4 +22,6 @@ desc: What data Pigeon touches, where tokens live, how authorization and approva
 
 <h2>Restricted side conversations</h2>
 <p>Discussion forks run in an empty owned directory with read-only/network-off native sandbox settings and no shell, MCP, apps, plugins, hooks, collaboration or goals. The profile is version gated and returned settings are checked. Model prompting supplements these controls, never replaces them. A separate vendor sandbox test denied a real write.</p>
-<p>Eight bounded discussion exchanges remain locally until rebinding or uninstall. Idle branch retirement does not erase memory. Rebinding invalidates old pending requests and watches. Only explicit human instructions reach main; native approvals use their original request handler.</p>
+<p>A scoped journal retains the root plus 256 recent events until pruning or uninstall. Idle branch retirement does not erase memory. Rebinding invalidates old pending requests and watches. Only explicit human instructions reach main; native approvals use their original request handler.</p>
+
+<p>See <a href="memory.html">conversation memory</a> for automatic notification binding, scoped history and one-use selectors that disappear after connection.</p>

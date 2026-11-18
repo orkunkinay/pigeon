@@ -40,4 +40,4 @@ $ node dist/cli.js voice reset
 {{/sh}}
 <p>Options: <code>formality</code> (casual, neutral, formal), <code>humour</code> (dry, off), <code>verbosity</code> (brief, normal, detailed), <code>proactiveness</code>, <code>language</code>, <code>address</code>. The running service picks changes up within five seconds.</p>
 <h2>Several projects</h2>
-<p>Each Slack thread is bound to one exact Codex session. Send <code>sessions</code>, choose, and keep talking in that thread. A stale binding fails closed: Pigeon tells you the session went offline and sends nothing. It never falls through to another project.</p>
+<p>Each Slack thread keeps one exact Codex session. Proactive notification threads are bound automatically, and quoting project names does not reopen selection. Send <code>sessions</code>, choose, and keep talking in that thread. A stale binding fails closed: Pigeon tells you the session went offline and sends nothing. It never falls through to another project.</p>

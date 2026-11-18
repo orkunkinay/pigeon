@@ -9,7 +9,7 @@ const REPO = 'https://github.com/orkunkinay/pigeon';
 const pages = [
   ['index', 'Overview', 'Start'], ['getting-started', 'Getting started', 'Start'],
   ['slack-setup', 'Slack setup', 'Set up'], ['codex-integration', 'Codex integration', 'Set up'],
-  ['using-pigeon', 'Using Pigeon', 'Use'], ['routing', 'How messages are routed', 'Use'], ['sessions', 'Sessions and recovery', 'Use'],
+  ['using-pigeon', 'Using Pigeon', 'Use'], ['memory', 'Conversation memory', 'Use'], ['routing', 'How messages are routed', 'Use'], ['sessions', 'Sessions and recovery', 'Use'],
   ['troubleshooting', 'Troubleshooting', 'Reference'], ['status', 'Supported, experimental, unsupported', 'Reference'],
   ['architecture', 'Architecture', 'Reference'], ['security', 'Security', 'Reference'], ['contributing', 'Contributing', 'Reference'],
 ];

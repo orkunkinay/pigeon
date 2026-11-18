@@ -1,0 +1,15 @@
+desc: Keep a conversation connected to its original agent with useful memory and a quiet session picker.
+---
+<p class="lede">The thread remembers which agent you’re talking to.</p>
+<p>A proactive notification already knows its source session. Reply in that thread; no repeated Connect step. Quoting another project doesn’t change the owner.</p>
+<div class="routes"><div class="route"><div class="a">Slack thread</div><div class="arr">→</div><div class="b"><b>Durable original-session identity</b><span>Retained across restarts, stopped work and fork rotation.</span></div></div><div class="route"><div class="a">A question</div><div class="arr">→</div><div class="b"><b>Root + relevant statements + recent exchanges</b><span>Selected from the local journal within a fixed context budget.</span></div></div><div class="route"><div class="a">Connect once</div><div class="arr">→</div><div class="b"><b>A plain connection confirmation</b><span>The picker disappears. A pending read-only question continues once.</span></div></div></div>
+<h2>Better retrieval, bounded context</h2>
+<p>SQLite keeps source, timestamps and delivery state for the root update and up to 256 recent events. Each question selects the root, up to three relevant older statements and six recent events into at most 12,000 serialized characters. It does not send the entire thread or add a summarization service.</p>
+<p>“Codex said validation was running” remains a historical report, not proof that validation finished. Fresh runtime observations remain separate.</p>
+<h2>Branches stay backstage</h2>
+<p>Discussion branches are replaceable. Their journal survives retirement or lost subscriptions. Internal branches and Pigeon fixtures are hidden from normal Slack, MCP and CLI lists. User-created forks are not blanket-hidden. Codex’s native client controls its own sidebar.</p>
+<h2>A temporary picker</h2>
+<p>Unbound conversations show projects first. Multiple relevant sessions within one project get a scoped second choice. One-use controls bind channel, thread and generation. Connecting updates the original picker with no buttons; stale controls cannot change the selection.</p>
+<p>A pending read-only question runs once after selection, so you don’t retype it. Delayed execution, interruption and approval controls are not replayed. Use “sessions” or an explicit switch when you intend to change the conversation’s owner.</p>
+<h2>Existing threads</h2>
+<p>Startup repairs unbound notification threads only from exact recorded provenance and preserves existing selections. Pigeon backfills only the paired, session-bound DM thread, using persisted pagination and API backoff. It never reads unrelated conversations or fabricates Slack-deleted history.</p>
