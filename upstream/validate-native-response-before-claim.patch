@@ -1,0 +1,121 @@
+diff --git a/codex-rs/app-server/src/outgoing_message.rs b/codex-rs/app-server/src/outgoing_message.rs
+index 25b9466..2921c50 100644
+--- a/codex-rs/app-server/src/outgoing_message.rs
++++ b/codex-rs/app-server/src/outgoing_message.rs
+@@ -606,7 +606,9 @@ impl OutgoingMessageSender {
+         id: RequestId,
+         result: Result,
+     ) {
+-        let entry = self.take_connection_callback(connection_id, &id).await;
++        let entry = self
++            .take_connection_callback(connection_id, &id, Some(&result))
++            .await;
+ 
+         match entry {
+             Some((id, entry)) => {
+@@ -636,7 +638,9 @@ impl OutgoingMessageSender {
+         id: RequestId,
+         error: JSONRPCErrorError,
+     ) {
+-        let entry = self.take_connection_callback(connection_id, &id).await;
++        let entry = self
++            .take_connection_callback(connection_id, &id, None)
++            .await;
+ 
+         match entry {
+             Some((id, entry)) => {
+@@ -698,6 +702,7 @@ impl OutgoingMessageSender {
+         &self,
+         connection_id: ConnectionId,
+         id: &RequestId,
++        result: Option<&Result>,
+     ) -> Option<(RequestId, PendingCallbackEntry)> {
+         let human_approval = self
+             .human_approval_connections
+@@ -722,6 +727,19 @@ impl OutgoingMessageSender {
+                 return None;
+             }
+         }
++        // Reject malformed native replies before consuming the one-shot callback.
++        // Selection and validation share the lock: a preflight read would race.
++        if let Some(result) = result
++            && matches!(
++                &entry.request,
++                ServerRequest::CommandExecutionRequestApproval { .. }
++                    | ServerRequest::ToolRequestUserInput { .. }
++            )
++            && entry.request.response_from_result(result.clone()).is_err()
++        {
++            warn!("invalid native response for {id:?}; request remains pending");
++            return None;
++        }
+         callbacks.remove_entry(id)
+     }
+ 
+@@ -1759,6 +1777,66 @@ mod tests {
+         assert_eq!(outgoing.request_context_count().await, 1);
+     }
+ 
++    #[tokio::test]
++    async fn malformed_native_reply_does_not_consume_callback() {
++        let requests = vec![
++            (
++                ServerRequestPayload::CommandExecutionRequestApproval(
++                    CommandExecutionRequestApprovalParams {
++                        kind: Default::default(),
++                        thread_id: "thread-1".to_string(),
++                        turn_id: "turn-1".to_string(),
++                        item_id: "item-1".to_string(),
++                        started_at_ms: 0,
++                        approval_id: None,
++                        environment_id: None,
++                        reason: None,
++                        network_approval_context: None,
++                        command: Some("echo hi".to_string()),
++                        cwd: None,
++                        command_actions: None,
++                        additional_permissions: None,
++                        proposed_execpolicy_amendment: None,
++                        proposed_network_policy_amendments: None,
++                        available_decisions: None,
++                    },
++                ),
++                json!({"decision":"accept"}),
++            ),
++            (
++                ServerRequestPayload::ToolRequestUserInput(ToolRequestUserInputParams {
++                    thread_id: "thread-1".into(),
++                    turn_id: "turn-1".into(),
++                    item_id: "item-1".into(),
++                    questions: vec![],
++                    is_blocking: true,
++                    auto_resolution_ms: None,
++                }),
++                json!({"answers":{}}),
++            ),
++        ];
++        for (request, valid) in requests {
++            let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(4);
++            let outgoing =
++                OutgoingMessageSender::new(tx, codex_analytics::AnalyticsEventsClient::disabled());
++            let (id, mut waiter) = outgoing.send_request(request).await;
++            outgoing
++                .notify_client_response(ConnectionId(1), id.clone(), json!({}))
++                .await;
++            assert!(matches!(
++                waiter.try_recv(),
++                Err(tokio::sync::oneshot::error::TryRecvError::Empty)
++            ));
++            outgoing
++                .notify_client_response(ConnectionId(2), id.clone(), valid.clone())
++                .await;
++            outgoing
++                .notify_client_response(ConnectionId(1), id, json!({}))
++                .await;
++            assert_eq!(waiter.await.expect("callback still available"), Ok(valid));
++        }
++    }
++
+     #[tokio::test]
+     async fn notify_client_error_forwards_error_to_waiter() {
+         let (tx, _rx) = mpsc::channel::<OutgoingEnvelope>(4);

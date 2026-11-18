@@ -1,0 +1,9 @@
+{
+  "baseline": "67d8266e06e469e5aef78a23881c7e19c37030b0",
+  "patchApplyChecked": true,
+  "rustSyntaxAndFormattingChecked": true,
+  "cargoTestPassed": false,
+  "blocker": "fast_float Chromium-hosted git submodule fetch failed with SecureTransport error; unavailable offline",
+  "installed": false,
+  "winnerReceiptImplemented": false
+}

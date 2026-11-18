@@ -48,3 +48,5 @@ Pigeon would enable strict attachment only after protocol negotiation confirms t
 field’s enforcement. Sending an unknown flag to an old server is unsafe: permissive
 JSON deserialization could ignore it. No speculative local binary modification is
 necessary for the verified current integration.
+
+For native response correctness, see the [validation patch and acknowledged-resolution proposal](../upstream/README.md). The validation patch is not compiled or installed; the winner receipt API is a proposal, not a claimed capability.
