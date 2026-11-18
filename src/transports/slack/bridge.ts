@@ -14,6 +14,7 @@ import { classify, category } from '../../router.js';
 import { Observation } from '../../core/observation.js';
 import { Discussions } from '../../core/discussions.js';
 import { SessionRecovery } from '../../core/recovery.js';
+import { RecoveryError } from '../../core/recovery-operations.js';
 import { MainController } from '../../core/controller.js';
 import { log, failure, slackLogger } from '../../log.js';
 import { writeFileSync } from 'node:fs';
@@ -251,6 +252,15 @@ export class SlackBridge {
             discussion_profile_verified: this.rpc.version === '0.170.0',
             current_session_id: call.session || null,
             saved_recovery: 'explicit-request-only',
+            recovery: call.session
+              ? this.recovery.operations.latest(call.session)
+                ? {
+                    state: this.recovery.operations.latest(call.session).state,
+                    mode: this.recovery.operations.latest(call.session).mode,
+                    error: this.recovery.operations.latest(call.session).error,
+                  }
+                : null
+              : null,
           }
         : result;
     });
@@ -269,8 +279,9 @@ export class SlackBridge {
     await this.rpc.close();
     await this.app.stop();
   }
-  private async choose(channel: string, root: string) {
-    const sessions = await this.recovery.sessions();
+  private async choose(channel: string, root: string, stoppedOnly = false) {
+    const all = await this.recovery.sessions();
+    const sessions = stoppedOnly ? all.filter((s) => s.status !== 'active') : all;
     const blocks: any[] = [
       {
         type: 'section',
@@ -285,7 +296,10 @@ export class SlackBridge {
         type: 'section',
         text: {
           type: 'plain_text',
-          text: `${s.project} — ${s.name} (${s.status})\n${s.cwd}`.slice(0, 2900),
+          text: `${s.project} — ${s.name} (${s.status})\nLast activity: ${new Date(s.updatedAt * 1000).toISOString()}\n${s.cwd}`.slice(
+            0,
+            2900,
+          ),
         },
         accessory: {
           type: 'button',
@@ -311,7 +325,7 @@ export class SlackBridge {
       return;
     }
     if (intent === 'sessions') {
-      await this.choose(channel, root);
+      await this.choose(channel, root, /stopped|unfinished/i.test(text));
       return;
     }
     if (
@@ -418,7 +432,7 @@ export class SlackBridge {
       return;
     }
     const previous = this.store.conversation(channel, root, session.id);
-    if (/\b(that|those|it|them)\b/i.test(text) && !proposal && !previous) {
+    if (intent !== 'resume' && /\b(that|those|it|them)\b/i.test(text) && !proposal && !previous) {
       this.store.post(`clarify:${id}`, channel, root, this.voice.say('missingReferent'));
       return;
     }
@@ -454,9 +468,18 @@ export class SlackBridge {
       `delivered:${id}`,
       channel,
       root,
-      this.voice.say('delivered', {
-        project: session.project,
-      }),
+      this.voice.say(
+        intent === 'resume'
+          ? delivery.mode === 'already-running'
+            ? 'recoveryWorking'
+            : delivery.mode === 'already-recovering'
+              ? 'recoveryAlready'
+              : 'recoveryAccepted'
+          : 'delivered',
+        {
+          project: session.project,
+        },
+      ),
     );
     if (turnId) await this.notifications.expectReply(session.id, turnId, channel, root, text);
   }
@@ -507,7 +530,12 @@ export class SlackBridge {
           try {
             await this.route(row);
             this.store.state(row.id, 'done');
-          } catch {
+          } catch (e) {
+            if (e instanceof RecoveryError && e.code !== 'UNCERTAIN') {
+              this.store.state(row.id, 'done');
+              this.store.post(`recovery-error:${row.id}`, row.channel, row.root, e.message);
+              continue;
+            }
             this.store.state(row.id, 'uncertain');
             this.store.post(`error:${row.id}`, row.channel, row.root, this.voice.say('uncertain'));
             failure('delivery');
@@ -555,6 +583,7 @@ export class SlackBridge {
           time: Date.now(),
           codex: this.rpc.connected,
           runtimeVersion: this.rpc.version,
+          lastRecovery: this.recovery.operations.diagnostics()[0] || null,
           discussionProfileVerified: this.rpc.version === '0.170.0',
           paired: !!this.config.userId,
           slack: this.slackConnected,

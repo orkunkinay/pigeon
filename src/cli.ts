@@ -11,6 +11,8 @@ import { Voice, personality, changePersonality } from './conversation/voice.js';
 import { home, readConfig, saveConfig } from './config.js';
 import { readSecret, deleteSecrets } from './security/keychain.js';
 import { CodexRpc } from './runtimes/codex/rpc.js';
+import { DatabaseSync } from 'node:sqlite';
+import { SessionRecovery } from './core/recovery.js';
 import { CodexAdapter } from './runtimes/codex/adapter.js';
 import { Store } from './store.js';
 import { SlackBridge } from './transports/slack/bridge.js';
@@ -30,7 +32,12 @@ async function sessionList() {
   const rpc = new CodexRpc();
   try {
     await rpc.connect();
-    return await new CodexAdapter(rpc).sessions();
+    const recovery = new SessionRecovery(new CodexAdapter(rpc), () => false);
+    try {
+      return await recovery.sessions();
+    } finally {
+      recovery.store.close();
+    }
   } finally {
     await rpc.close();
   }
@@ -126,6 +133,31 @@ async function run() {
     } catch {
       console.log('Slack: not configured — run pigeon setup');
     }
+    try {
+      const db = new DatabaseSync(join(home, 'pigeon.sqlite'), { readOnly: true });
+      try {
+        if (
+          db
+            .prepare(
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='recovery_operations'",
+            )
+            .get()
+        ) {
+          const last = db
+            .prepare(
+              'SELECT state,mode,error FROM recovery_operations ORDER BY updated DESC LIMIT 1',
+            )
+            .get() as any;
+          console.log(
+            last
+              ? `Last recovery: ${last.state}; mode: ${last.mode || 'not connected'}; category: ${last.error || 'none'}`
+              : 'Recovery: available; execution requires an explicit request',
+          );
+        }
+      } finally {
+        db.close();
+      }
+    } catch {}
     for (const k of ['bot', 'app'] as const)
       try {
         await readSecret(k);
@@ -151,7 +183,7 @@ async function run() {
     }
     try {
       const s = await sessionList();
-      console.log(`Codex shared runtime: connected; ${s.length} live sessions`);
+      console.log(`Codex shared runtime: connected; ${s.length} live/saved conversations`);
       console.log(
         'Live controls use this shared daemon. Saved conversation can resume explicitly when ownership permits. Embedded/private app servers are unsupported.',
       );

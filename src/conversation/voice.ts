@@ -65,6 +65,10 @@ const en = {
   stale:
     'That session has gone offline. I haven’t sent your message. Send “sessions” to reconnect explicitly.',
   delivered: 'Passed that to Codex on {project}.',
+  recoveryAccepted:
+    'The original {project} session accepted continuation. I’ve asked it to verify unfinished work before proceeding.',
+  recoveryAlready: 'That recovery is already accepted. I haven’t started it again.',
+  recoveryWorking: '{project} is already working. I haven’t added another continuation.',
   questionDelivered: 'I’ve passed your question to Codex on {project}. Waiting for its reply.',
   answerSent: 'Your answer is with Codex.',
   humanReplySaved: 'Got it — saved your reply for Codex.',
@@ -141,6 +145,10 @@ const es: Record<Phrase, string> = {
   stale:
     'Esa sesión se ha desconectado. No he enviado tu mensaje. Escribe “sessions” para volver a elegirla.',
   delivered: 'Se lo he pasado a Codex en {project}.',
+  recoveryAccepted:
+    'La sesión original de {project} aceptó continuar. Revisará el trabajo pendiente antes de seguir.',
+  recoveryAlready: 'Esa recuperación ya fue aceptada. No la he iniciado otra vez.',
+  recoveryWorking: '{project} ya está trabajando. No he añadido otra continuación.',
   questionDelivered: 'He enviado tu pregunta a Codex en {project}. Espero su respuesta.',
   answerSent: 'Codex ya tiene tu respuesta.',
   humanReplySaved: 'Listo — guardé tu respuesta para Codex.',
@@ -219,6 +227,10 @@ const tr: Record<Phrase, string> = {
   unavailable: 'Bu oturum şu anda erişilebilir değil. Yeniden seçmek için “sessions” yaz.',
   stale: 'Bu oturum çevrimdışı olmuş. Mesajını göndermedim. Yeniden bağlanmak için “sessions” yaz.',
   delivered: 'Mesajını {project} projesindeki Codex’e ilettim.',
+  recoveryAccepted:
+    '{project} özgün oturumu devam isteğini kabul etti. Önce yarım kalan işi doğrulayacak.',
+  recoveryAlready: 'Devam isteği zaten kabul edildi. Tekrar başlatmadım.',
+  recoveryWorking: '{project} zaten çalışıyor. Yeni bir devam isteği eklemedim.',
   questionDelivered: 'Sorunu {project} projesindeki Codex’e ilettim. Yanıtını bekliyorum.',
   answerSent: 'Yanıtın Codex’e iletildi.',
   humanReplySaved: 'Tamam — yanıtını Codex için kaydettim.',
