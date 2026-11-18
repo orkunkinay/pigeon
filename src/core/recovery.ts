@@ -212,6 +212,41 @@ export class SessionRecovery {
       .get(operation.session, operation.turn) as any;
     if (outcome) this.operations.complete(operation.session, operation.turn, outcome.status);
   }
+  /** Connect the original runtime for native controls without injecting a coding turn. */
+  async ensureLoaded(session: Session) {
+    if (this.excluded(session.id) || this.store.conversations.isInternal(session.id))
+      throw new RecoveryError(
+        'INVALID_TARGET',
+        'Internal discussion sessions cannot be execution targets.',
+      );
+    const expected = await realpath(session.cwd);
+    if (!(await stat(expected)).isDirectory())
+      throw new RecoveryError(
+        'DIRECTORY_UNAVAILABLE',
+        'The original project directory is unavailable.',
+      );
+    const before = await this.inspect(session);
+    if (before.blocked)
+      throw new RecoveryError(
+        'BLOCKED',
+        'A human request or native approval is pending. Resolve it first.',
+      );
+    if ((await realpath(before.thread.cwd)) !== expected)
+      throw new RecoveryError('IDENTITY_CHANGED', 'The original project identity changed.');
+    const joined = await this.adapter.rpc.call('thread/resume', {
+      threadId: session.id,
+      excludeTurns: true,
+    });
+    if (joined.thread.id !== session.id || (await realpath(joined.thread.cwd)) !== expected)
+      throw new RecoveryError('IDENTITY_CHANGED', 'The original runtime identity changed.');
+    const current = await this.inspect(session);
+    if (!current.loaded || current.blocked)
+      throw new RecoveryError(
+        'BLOCKED',
+        'The original runtime is unavailable or waiting for human input.',
+      );
+    return current;
+  }
   async resume(session: Session, text: string, messageId: string) {
     if (this.excluded(session.id))
       throw new RecoveryError(

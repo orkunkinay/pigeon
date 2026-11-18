@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-18T15:13:13.821Z",
+  "runtimeVersion": "0.170.0",
+  "ordinaryTurnLeftGoalPaused": true,
+  "nativeResumeReadback": "active",
+  "originalThreadPreserved": true,
+  "objectiveAndBudgetPreserved": true,
+  "sandbox": {
+    "type": "readOnly",
+    "networkAccess": false
+  },
+  "approvalPolicy": "never",
+  "nativeGoalEvents": [
+    "paused",
+    "paused",
+    "paused",
+    "active",
+    "paused"
+  ],
+  "testGoalPausedAfterProbe": true,
+  "productionVendraGoalChanged": false
+}

@@ -1,15 +1,18 @@
+import { NativeGoals } from './goals.js';
 import type { Store } from '../store.js';
 import type { CodexAdapter, Session } from '../runtimes/codex/adapter.js';
 import type { RpcMessage } from '../runtimes/codex/rpc.js';
 import type { SessionRecovery } from './recovery.js';
 import { RecoveryError } from './recovery-operations.js';
 export class MainController {
+  readonly goals: NativeGoals;
   constructor(
     private store: Store,
     private adapter: CodexAdapter,
     private recovery: SessionRecovery,
     private excluded: (id: string) => boolean,
   ) {
+    this.goals = new NativeGoals(adapter, recovery);
     store.db.exec(
       'CREATE TABLE IF NOT EXISTS control_actions(id TEXT PRIMARY KEY,session TEXT,turn TEXT,kind TEXT,state TEXT,updated INTEGER)',
     );
@@ -18,7 +21,7 @@ export class MainController {
   async send(
     row: any,
     session: Session,
-    kind: 'instruction' | 'resume' | 'interrupt',
+    kind: 'instruction' | 'resume' | 'interrupt' | 'goal_resume' | 'goal_pause',
     input: string,
   ) {
     if (this.excluded(session.id)) throw Error('Discussion cannot be an execution target');
@@ -31,13 +34,15 @@ export class MainController {
       .run(row.id, session.id, kind, Date.now());
     try {
       const result =
-        kind === 'interrupt'
-          ? await this.adapter
-              .interrupt(session.id)
-              .then((r) => ({ mode: 'interrupted', turnId: r?.turnId }))
-          : kind === 'resume'
-            ? await this.recovery.resume(session, input, `pigeon:${row.id}`)
-            : await this.adapter.deliver(session.id, input, `pigeon:${row.id}`);
+        kind === 'goal_resume' || kind === 'goal_pause'
+          ? await this.goals.set(session, kind === 'goal_resume' ? 'active' : 'paused')
+          : kind === 'interrupt'
+            ? await this.adapter
+                .interrupt(session.id)
+                .then((r) => ({ mode: 'interrupted', turnId: r?.turnId }))
+            : kind === 'resume'
+              ? await this.recovery.resume(session, input, `pigeon:${row.id}`)
+              : await this.adapter.deliver(session.id, input, `pigeon:${row.id}`);
       const turn = (result as any).turnId || (result as any).turn?.id || null;
       const outcome = turn
         ? (this.store.db
@@ -46,7 +51,12 @@ export class MainController {
         : undefined;
       this.store.db
         .prepare('UPDATE control_actions SET state=?,turn=?,updated=? WHERE id=?')
-        .run(outcome?.status || 'accepted', turn, Date.now(), row.id);
+        .run(
+          kind.startsWith('goal_') ? 'verified' : outcome?.status || 'accepted',
+          turn,
+          Date.now(),
+          row.id,
+        );
       return result as any;
     } catch (e) {
       const state = e instanceof RecoveryError && e.code !== 'UNCERTAIN' ? 'failed' : 'uncertain';
