@@ -46,6 +46,27 @@ export class Store {
   bind(channel: string, root: string, session: string) {
     if (this.binding(channel, root) !== session) {
       this.db.prepare('DELETE FROM dialogue WHERE channel=? AND root=?').run(channel, root);
+      this.db
+        .prepare(
+          "UPDATE approvals SET status='superseded',params=NULL WHERE channel=? AND root=? AND session<>? AND status='pending'",
+        )
+        .run(channel, root, session);
+      this.db
+        .prepare('DELETE FROM watches WHERE channel=? AND root=? AND session<>?')
+        .run(channel, root, session);
+      this.db
+        .prepare('DELETE FROM awaited_replies WHERE channel=? AND root=? AND session<>?')
+        .run(channel, root, session);
+      if (
+        this.db
+          .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='human_requests'")
+          .get()
+      )
+        this.db
+          .prepare(
+            "UPDATE human_requests SET status='superseded',response=NULL WHERE channel=? AND root=? AND session<>? AND status='pending'",
+          )
+          .run(channel, root, session);
       if (
         this.db
           .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discussion_history'")

@@ -40,7 +40,7 @@ export function classify(text: string): Intent {
   if (/^(?:don't|do not|never) (?:run|use|spend|change|modify|commit|push|stop|delete)\b/.test(t))
     return 'instruction';
   if (
-    /^(?:(?:please|okay|ok|yes)[, ]+)*(?:(?:can|could|would) you\s+)?(?:tell codex to|focus on|prioriti[sz]e|commit|run|execute|implement|fix|change|add|remove|delete|benchmark|test|build|deploy|push|use|switch to|try|work on|send me|show me)\b/.test(
+    /^(?:(?:please|okay|ok|yes)[, ]+)*(?:(?:can|could|would) you\s+)?(?:tell codex to|focus on|prioriti[sz]e|commit|run|execute|implement|fix|change|add|remove|delete|benchmark|test|build|deploy|push|use|switch to|try|work on)\b/.test(
       t,
     )
   )
@@ -52,6 +52,21 @@ export function classify(text: string): Intent {
   )
     return 'ambiguous';
   return 'discuss';
+}
+export function category(intent: Intent, correlatedResponse = false): RouteCategory {
+  if (correlatedResponse) return 'APPROVAL_RESPONSE';
+  return (
+    {
+      discuss: 'DISCUSS',
+      status: 'STATUS',
+      instruction: 'INSTRUCT',
+      interrupt: 'INTERRUPT',
+      resume: 'RESUME',
+      ambiguous: 'CLARIFY',
+      sessions: 'CLARIFY',
+      watch: 'INSTRUCT',
+    } as const
+  )[intent];
 }
 export function selectSession(
   sessions: Session[],

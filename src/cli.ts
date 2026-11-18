@@ -75,7 +75,7 @@ async function run() {
       readConfig();
       configured = true;
     } catch {}
-    if (configured && readConfig().userId) {
+    if (configured && readConfig().userId && !process.argv.includes('--reconnect')) {
       const config = readConfig();
       const auth = await new WebClient(await readSecret('bot'), {
         logger: slackLogger,
@@ -142,6 +142,9 @@ async function run() {
       }
       console.log(
         `Background service: ${Date.now() - health.time < 30000 ? 'running' : 'stale or stopped'}; Slack: ${health.slack ? 'connected' : 'disconnected'}; Codex: ${health.codex ? 'connected' : 'disconnected'}`,
+      );
+      console.log(
+        `Discussion isolation: ${health.discussionProfileVerified ? 'verified profile enabled' : 'unavailable on this runtime; read-only status still works'}; runtime ${health.runtimeVersion || 'unknown'}`,
       );
     } catch {
       console.log('Background service: not running');

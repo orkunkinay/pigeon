@@ -72,6 +72,7 @@ export class HumanCommunication {
       .prepare('SELECT * FROM human_requests WHERE channel=? AND root=?')
       .get(channel, root) as RequestRow | undefined;
     if (!row) return false;
+    if (this.store.binding(channel, root) !== row.session) return false;
     if (row.status === 'answered' || row.tool === 'pigeon_notify_human') return false;
     if (row.status !== 'pending') {
       this.store.post(

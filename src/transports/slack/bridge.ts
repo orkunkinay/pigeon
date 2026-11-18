@@ -10,7 +10,7 @@ import { Approvals } from '../../approvals.js';
 import { Voice } from '../../conversation/voice.js';
 import { statusReply } from '../../conversation/status.js';
 import { Notifications } from '../../conversation/notifications.js';
-import { classify } from '../../router.js';
+import { classify, category } from '../../router.js';
 import { Observation } from '../../core/observation.js';
 import { Discussions } from '../../core/discussions.js';
 import { SessionRecovery } from '../../core/recovery.js';
@@ -243,7 +243,16 @@ export class SlackBridge {
           current_session_id: call.session || null,
           sessions: await this.recovery.sessions(),
         };
-      return this.human.call(call, signal);
+      const result = await this.human.call(call, signal);
+      return call.name === 'pigeon_get_status'
+        ? {
+            ...result,
+            runtime_version: this.rpc.version || null,
+            discussion_profile_verified: this.rpc.version === '0.170.0',
+            current_session_id: call.session || null,
+            saved_recovery: 'explicit-request-only',
+          }
+        : result;
     });
     this.running = true;
     log('slack_connected');
@@ -290,13 +299,17 @@ export class SlackBridge {
   private async route(row: any) {
     const { channel, root, text, id } = row;
     const intent = classify(text);
+    log('route', { category: category(intent) });
     if (
       intent !== 'interrupt' &&
       intent !== 'status' &&
       intent !== 'sessions' &&
+      intent !== 'resume' &&
       this.human?.answer(channel, root, text)
-    )
+    ) {
+      log('route', { category: category(intent, true) });
       return;
+    }
     if (intent === 'sessions') {
       await this.choose(channel, root);
       return;
@@ -541,6 +554,8 @@ export class SlackBridge {
           pid: process.pid,
           time: Date.now(),
           codex: this.rpc.connected,
+          runtimeVersion: this.rpc.version,
+          discussionProfileVerified: this.rpc.version === '0.170.0',
           paired: !!this.config.userId,
           slack: this.slackConnected,
         }),

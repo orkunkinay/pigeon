@@ -205,6 +205,34 @@ test('MCP requires runtime attribution, rejects secrets, and honors quiet comple
     store.close();
   }
 });
+
+test('rebinding a question thread cannot send an answer to the previous session', async () => {
+  const { human, store } = fixture();
+  try {
+    const pending = await human.call(
+      {
+        name: 'pigeon_ask_human',
+        session: 'one',
+        arguments: { message: 'Which?', wait_seconds: 0 },
+      },
+      signal(),
+    );
+    store.bind('D-human', 'root-1', 'two');
+    assert.equal(human.answer('D-human', 'root-1', 'yes'), false);
+    const result = await human.call(
+      {
+        name: 'pigeon_ask_human',
+        session: 'one',
+        arguments: { request_id: pending.request_id, wait_seconds: 0 },
+      },
+      signal(),
+    );
+    assert.equal(result.status, 'superseded');
+    assert.equal(result.reply, undefined);
+  } finally {
+    store.close();
+  }
+});
 test('real Unix socket has private permissions and needs no transport credentials', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'pigeon-ipc-'));
   const path = join(dir, 'ipc.sock');

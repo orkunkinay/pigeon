@@ -27,6 +27,89 @@ test('questions and hypothetical alternatives never classify as main instruction
   assert.equal(classify('Stop the tests.'), 'interrupt');
   assert.equal(classify('Continue working on AgentLane.'), 'resume');
 });
+
+test('an unverified runtime fails closed without creating a fork or touching main', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pigeon-gate-'));
+  const store = new Store(':memory:');
+  const calls: string[] = [];
+  const rpc = {
+    connected: true,
+    version: '0.999.0',
+    async call(method: string) {
+      calls.push(method);
+      throw Error('Must not call runtime');
+    },
+  };
+  const manager = new Discussions(store, rpc as any, {} as any, () => new Voice(), root);
+  store.bind('D', 'root', 'main');
+  try {
+    manager.enqueue({ id: 'question', channel: 'D', root: 'root', text: 'Would CDP help?' }, {
+      id: 'main',
+    } as any);
+    await manager.tick();
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(calls, []);
+    assert.equal(
+      (store.db.prepare('SELECT status FROM discussion_jobs').get() as any).status,
+      'failed',
+    );
+    assert.match(store.outgoing()[0].text, /didn’t send this question to main/);
+  } finally {
+    await manager.close();
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('bounded discussion memory survives a real reopen and clears on project change', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pigeon-memory-'));
+  const db = join(root, 'state.sqlite');
+  let store = new Store(db);
+  let manager = new Discussions(
+    store,
+    { connected: false } as any,
+    {} as any,
+    () => new Voice(),
+    root,
+  );
+  try {
+    store.bind('D', 'root', 'main');
+    store.db
+      .prepare('INSERT INTO discussion_history VALUES(?,?,?,?,?,?,?)')
+      .run(
+        'exchange',
+        'D',
+        'root',
+        'main',
+        'Would CDP help?',
+        'Compare equivalent runs.',
+        Date.now(),
+      );
+    await manager.close();
+    store.close();
+    store = new Store(db);
+    manager = new Discussions(
+      store,
+      { connected: false } as any,
+      {} as any,
+      () => new Voice(),
+      root,
+    );
+    assert.equal(
+      (store.db.prepare('SELECT count(*) AS n FROM discussion_history').get() as any).n,
+      1,
+    );
+    store.bind('D', 'root', 'another-project');
+    assert.equal(
+      (store.db.prepare('SELECT count(*) AS n FROM discussion_history').get() as any).n,
+      0,
+    );
+  } finally {
+    await manager.close();
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
 test('discussion reuses its branch, supplies fresh facts, hides external tools, and never calls main', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'pigeon-fork-unit-'));
   const store = new Store(':memory:');

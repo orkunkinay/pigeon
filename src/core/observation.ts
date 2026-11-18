@@ -110,6 +110,7 @@ export class Observation {
               text: i.text?.slice(0, 4000),
               command: i.command?.slice(0, 600),
               output: i.aggregatedOutput?.slice(-5000),
+              changes: i.changes?.slice(0, 30).map((c: any) => ({ path: c.path, kind: c.kind })),
             })),
         })),
       }).slice(0, 18000),

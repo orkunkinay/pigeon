@@ -1,11 +1,103 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, symlink, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SessionRecovery } from '../src/core/recovery.js';
 import { MainController } from '../src/core/controller.js';
 import { Store } from '../src/store.js';
+test('session selection rejects substring guesses and a different named project in a bound thread', () => {
+  const recovery = new SessionRecovery({} as any, () => false);
+  const a = {
+    id: 'a',
+    project: 'test',
+    name: 'test',
+    cwd: '/test',
+    source: 'cli',
+    status: 'idle',
+    updatedAt: 0,
+  };
+  const b = { ...a, id: 'b', project: 'AgentLane', name: 'AgentLane' };
+  assert.equal(recovery.select([a, b], 'Run tests'), undefined);
+  assert.equal(recovery.select([a, b], 'Run tests in AgentLane', 'a'), undefined);
+  assert.equal(recovery.select([a, b], 'Continue AgentLane')?.id, 'b');
+});
+test('recovery accepts canonical aliases but rejects a changed project before execution', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pigeon-paths-'));
+  const project = join(root, 'project'),
+    alias = join(root, 'alias'),
+    other = join(root, 'other');
+  await mkdir(project);
+  await mkdir(other);
+  await symlink(project, alias);
+  let target = await realpath(project),
+    delivered = 0;
+  const session = {
+    id: 'original',
+    project: 'project',
+    name: 'work',
+    cwd: alias,
+    status: 'saved',
+    source: 'cli',
+    updatedAt: 0,
+  };
+  const adapter = {
+    async sessions() {
+      return [];
+    },
+    rpc: {
+      async call() {
+        return { thread: { id: 'original', cwd: target } };
+      },
+    },
+    async deliver() {
+      delivered++;
+      return { mode: 'started' };
+    },
+  };
+  const recovery = new SessionRecovery(adapter as any, () => false);
+  try {
+    await recovery.resume(session, 'Continue', 'first');
+    assert.equal(delivered, 1);
+    target = await realpath(other);
+    await assert.rejects(recovery.resume(session, 'Continue', 'second'), /identity changed/);
+    assert.equal(delivered, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+test('a very fast native completion is not downgraded to acceptance after the RPC reply', async () => {
+  const store = new Store(':memory:');
+  const session = {
+    id: 'original',
+    project: 'app',
+    name: 'work',
+    cwd: '/app',
+    status: 'idle',
+    source: 'cli',
+    updatedAt: 0,
+  };
+  let controller: MainController;
+  const adapter = {
+    async deliver() {
+      controller.observe({
+        method: 'turn/completed',
+        params: { threadId: 'original', turn: { id: 'fast', status: 'completed' } },
+      });
+      return { turn: { id: 'fast' } };
+    },
+  };
+  controller = new MainController(store, adapter as any, {} as any, () => false);
+  try {
+    await controller.send({ id: 'request' }, session, 'instruction', 'Run tests');
+    assert.equal(
+      (store.db.prepare('SELECT state FROM control_actions').get() as any).state,
+      'completed',
+    );
+  } finally {
+    store.close();
+  }
+});
 test('saved conversation discovery never resumes work; explicit recovery preserves exact identity', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'pigeon-recovery-'));
   const store = new Store(':memory:');

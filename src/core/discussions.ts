@@ -203,7 +203,10 @@ export class Discussions {
     let state = this.store.db
       .prepare('SELECT * FROM discussions WHERE channel=? AND root=?')
       .get(row.channel, row.root) as any;
-    if (state?.main !== row.main) state = undefined;
+    if (state?.main !== row.main) {
+      if (state?.fork) await this.retire(state.fork);
+      state = undefined;
+    }
     let fork = state?.fork;
     if (fork && (this.forkTurns.get(fork) || 0) >= 16) {
       await this.retire(fork);
@@ -251,6 +254,8 @@ export class Discussions {
             lastTurnId: context.boundary,
           })
         : await this.rpc.call('thread/start', { ...params, baseInstructions: instructions });
+      if (!created.thread?.id || created.thread.id === row.main)
+        throw Error('Discussion needs an independent thread identity');
       fork = created.thread.id;
       this.store.db.prepare('INSERT OR REPLACE INTO fork_workspaces VALUES(?,?)').run(fork, cwd);
       this.store.db
@@ -298,7 +303,16 @@ export class Discussions {
       clientUserMessageId: `pigeon-discussion:${row.id}`,
       input: [{ type: 'text', text: prompt, text_elements: [] }],
     });
-    const result = await this.wait(fork, started.turn.id);
+    let result;
+    try {
+      result = await this.wait(fork, started.turn.id);
+    } catch (e) {
+      await this.rpc
+        .call('turn/interrupt', { threadId: fork, turnId: started.turn.id })
+        .catch(() => {});
+      await this.retire(fork);
+      throw e;
+    }
     if (result.status !== 'completed' || !result.text) throw Error('Discussion failed');
     const answer = JSON.parse(result.text);
     if (

@@ -120,5 +120,6 @@ export class CodexAdapter {
     const active = t.turns?.findLast((t: any) => t.status === 'inProgress');
     if (!active) throw new Error('No active turn to interrupt.');
     await this.rpc.call('turn/interrupt', { threadId: id, turnId: active.id });
+    return { turnId: active.id };
   }
 }

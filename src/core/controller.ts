@@ -31,14 +31,21 @@ export class MainController {
     try {
       const result =
         kind === 'interrupt'
-          ? await this.adapter.interrupt(session.id).then(() => ({ mode: 'interrupted' }))
+          ? await this.adapter
+              .interrupt(session.id)
+              .then((r) => ({ mode: 'interrupted', turnId: r?.turnId }))
           : kind === 'resume'
             ? await this.recovery.resume(session, input, `pigeon:${row.id}`)
             : await this.adapter.deliver(session.id, input, `pigeon:${row.id}`);
       const turn = (result as any).turnId || (result as any).turn?.id || null;
+      const outcome = turn
+        ? (this.store.db
+            .prepare('SELECT status FROM turn_outcomes WHERE session=? AND turn=?')
+            .get(session.id, turn) as any)
+        : undefined;
       this.store.db
-        .prepare("UPDATE control_actions SET state='accepted',turn=?,updated=? WHERE id=?")
-        .run(turn, Date.now(), row.id);
+        .prepare('UPDATE control_actions SET state=?,turn=?,updated=? WHERE id=?')
+        .run(outcome?.status || 'accepted', turn, Date.now(), row.id);
       return result as any;
     } catch (e) {
       this.store.db
@@ -56,6 +63,10 @@ export class MainController {
         : m.method === 'turn/completed'
           ? p.turn.status
           : undefined;
+    if (m.method === 'turn/completed')
+      this.store.db
+        .prepare('INSERT OR REPLACE INTO turn_outcomes VALUES(?,?,?,?,?)')
+        .run(p.threadId, p.turn.id, p.turn.status, null, Date.now());
     if (state)
       this.store.db
         .prepare('UPDATE control_actions SET state=?,updated=? WHERE session=? AND turn=?')
