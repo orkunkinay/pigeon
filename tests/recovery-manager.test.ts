@@ -192,6 +192,7 @@ test('native completion reconciles known recovery receipt across a companion res
     f.store.db
       .prepare('INSERT INTO turn_outcomes VALUES(?,?,?,?,?)')
       .run('original', 'continuation', 'completed', null, Date.now());
+    f.store.db.prepare('UPDATE recovery_operations SET created=0').run();
     const duplicate = await f.manager.resume(f.session, 'Continue', 'two');
     assert.equal(duplicate.mode, 'already-recovering');
     assert.equal(reopened.get('one').state, 'COMPLETED');
@@ -230,6 +231,24 @@ test('runtime disconnection quarantines an executing receipt, never restarts a w
     f.manager.operations.disconnected();
     assert.equal(f.manager.operations.get('one').state, 'UNCERTAIN');
     assert.equal(f.manager.operations.get('one').error, 'RUNTIME_DISCONNECTED');
+    assert.equal(f.runtime.deliveries, 1);
+  } finally {
+    await f.close();
+  }
+});
+
+test('a durable human question blocks continuation until its actual answer is recorded', async () => {
+  const f = await fixture();
+  try {
+    f.store.db.exec('CREATE TABLE human_requests(session TEXT,status TEXT,expires INTEGER)');
+    f.store.db
+      .prepare('INSERT INTO human_requests VALUES(?,?,?)')
+      .run('original', 'pending', Date.now() + 60000);
+    await assert.rejects(f.manager.resume(f.session, 'Continue', 'waiting'), /waiting for human/);
+    assert.equal(f.runtime.deliveries, 0);
+    assert.ok(!f.calls.includes('thread/resume'));
+    f.store.db.exec("UPDATE human_requests SET status='answered'");
+    await f.manager.resume(f.session, 'Continue', 'answered');
     assert.equal(f.runtime.deliveries, 1);
   } finally {
     await f.close();

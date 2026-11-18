@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-18T13:06:50.005Z",
+  "main": "01a1eeb9-16c2-7bb2-baea-2380f06b6f83",
+  "loadedIdleContinuationVerified": true,
+  "repeatedSlackResumeRequests": 3,
+  "distinctRecoveryOperations": 2,
+  "distinctMainTurns": 2,
+  "duplicateContinuationCoalesced": true,
+  "note": "First recovery cold-loaded original after crash; second resumed idle original. Immediate third Slack continuation reused the accepted second operation."
+}

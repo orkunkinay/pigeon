@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-18T12:54:29.690Z",
+  "privateRuntimeTerminated": true,
+  "runtimeVersion": "0.170.0",
+  "existingWriterRejected": true,
+  "terminationMode": "SIGKILL of the owned disposable app-server during harmless sleep 20",
+  "savedAfterCrash": true,
+  "main": "01a1eeb9-16c2-7bb2-baea-2380f06b6f83",
+  "cwd": "/var/folders/g8/31llxq_d46gdynjyr71stwdr0000gn/T/pigeon-recovery-live-jPZt7N",
+  "channel": "D0CJP2X928J",
+  "root": "1795006478.336149",
+  "interruptedTurn": "01a1eeb9-2781-7392-ac6f-720c22a7da2c",
+  "seedTurn": "01a1eeb9-16cd-77e1-8a54-f9e1a11df70e",
+  "discussionDidNotResumeMain": true,
+  "mainStatusAfterDiscussion": "notLoaded",
+  "discussionMode": "context-snapshot",
+  "discussionFork": "01a1eebb-7a9a-7721-87f7-d5e25a936a8e",
+  "checkedAt": "2026-11-18T12:57:47.664Z",
+  "verifiedAt": "2026-11-18T13:07:43.697Z",
+  "recoveryOperation": "pigeon:Ev0CKPT6NGGY",
+  "recoveryTurn": "01a1eec0-34d9-7b53-8590-22c600037c19",
+  "recoveryMode": "resumed-original-thread",
+  "recoveryState": "COMPLETED",
+  "originalThreadIdPreserved": true,
+  "canonicalDirectoryVerified": true,
+  "nativePolicyPreserved": true,
+  "partialArtifactPreserved": true,
+  "correlatedSlackResumeAndResponse": true,
+  "historyLimited": false,
+  "phases": [
+    {
+      "state": "VALIDATING"
+    },
+    {
+      "state": "RESUMING"
+    },
+    {
+      "state": "VERIFYING"
+    },
+    {
+      "state": "READY"
+    },
+    {
+      "state": "DISPATCHING"
+    },
+    {
+      "state": "EXECUTING"
+    },
+    {
+      "state": "COMPLETED"
+    }
+  ],
+  "limitations": [
+    "One disposable original app-server process; production shared daemon was not terminated.",
+    "Sleep/network loss/reboot are not certified by this process-crash experiment.",
+    "Recovered conversation and inspected partial artifact, not restoration of a command execution stack."
+  ]
+}

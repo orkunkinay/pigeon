@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-18T13:04:38.730Z",
+  "runtimeVersion": "0.170.0",
+  "main": "01a1eec2-2809-7962-bc66-68965363c1d6",
+  "normalStdinEofExit": true,
+  "childExitCode": 0,
+  "savedBeforeRecovery": true,
+  "sameOriginalThread": true,
+  "recoveryMode": "resumed-original-thread",
+  "turn": "01a1eec2-3815-7ee0-be49-0490cf474c3b",
+  "state": "COMPLETED",
+  "limitation": "Orderly exit of a disposable official app-server; not a full interactive terminal shutdown test."
+}
