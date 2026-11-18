@@ -288,3 +288,19 @@ test('switching sessions invalidates a former proposal even when switching back 
     store.close();
   }
 });
+
+test('suppressed approval output is never remembered as a delivered message', () => {
+  const store = new Store(':memory:');
+  try {
+    store.bind('D', 'root', 'main');
+    store.post('approval:expired', 'D', 'root', 'A cancelled command approval.');
+    store.discard('approval:expired');
+    assert.doesNotMatch(
+      store.conversations.context('D', 'root', 'main', 'command approval'),
+      /cancelled command/,
+    );
+    assert.equal(store.outgoing().length, 0);
+  } finally {
+    store.close();
+  }
+});

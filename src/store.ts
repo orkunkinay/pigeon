@@ -208,6 +208,10 @@ export class Store {
     this.conversations.delivered(id, ts);
     this.db.prepare('UPDATE outbox SET sent=1,text=NULL,blocks=NULL WHERE id=?').run(id);
   }
+  discard(id: string) {
+    this.db.prepare("UPDATE conversation_events SET state='cancelled' WHERE id=?").run(id);
+    this.db.prepare('UPDATE outbox SET sent=1,text=NULL,blocks=NULL WHERE id=?').run(id);
+  }
   invalidateApprovals() {
     this.db.exec("UPDATE approvals SET status='disconnected',params=NULL WHERE status='pending'");
   }

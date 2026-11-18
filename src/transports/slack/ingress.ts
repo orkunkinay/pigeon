@@ -69,6 +69,7 @@ export class SlackIngress {
       source: 'human',
       text: event.text,
       ts: event.ts,
+      created: Math.round(Number(event.ts) * 1000) || Date.now(),
     });
     const inserted = this.store.enqueue(
       body.event_id || event.client_msg_id || `${event.channel}:${event.ts}`,

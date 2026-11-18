@@ -69,8 +69,14 @@ export class Conversations {
   }
   delivered(id: string, ts?: string) {
     this.db
-      .prepare("UPDATE conversation_events SET state='delivered',ts=COALESCE(?,ts) WHERE id=?")
-      .run(ts ?? null, id);
+      .prepare(
+        "UPDATE conversation_events SET state='delivered',ts=COALESCE(?,ts),created=? WHERE id=?",
+      )
+      .run(
+        ts ?? null,
+        ts && /^\d+\.\d+$/.test(ts) ? Math.round(Number(ts) * 1000) : Date.now(),
+        id,
+      );
   }
   internal(id: string, purpose: string, parent?: string) {
     this.db

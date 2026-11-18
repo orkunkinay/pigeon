@@ -683,7 +683,7 @@ export class SlackBridge {
               .prepare('SELECT status FROM approvals WHERE token=?')
               .get(row.id.slice(9)) as any;
             if (current?.status !== 'pending') {
-              this.store.sent(row.id);
+              this.store.discard(row.id);
               continue;
             }
           }
