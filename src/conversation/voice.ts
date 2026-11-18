@@ -56,8 +56,7 @@ export function changePersonality(
 const en = {
   excerptNote: 'Excerpt — ask for the full reply if you need it.',
   paired: 'We’re connected. Send “sessions” and pick the project you want to talk to.',
-  choose:
-    'Which project are we talking about? Pick one below, then send your message in this thread.',
+  choose: 'Which project are we talking about? Pick one below; this thread will stay connected.',
   noSessions:
     'I can’t see a live Codex session yet. Open Codex normally; private runtimes aren’t reachable here.',
   connected: 'Connected to {project}. You can talk to Codex in this thread.',
@@ -137,7 +136,7 @@ export type Phrase = keyof typeof en;
 const es: Record<Phrase, string> = {
   excerptNote: 'Extracto: puedes pedir la respuesta completa.',
   paired: 'Ya estamos conectados. Escribe “sessions” y elige el proyecto.',
-  choose: '¿De qué proyecto hablamos? Elige uno y escribe en este hilo.',
+  choose: '¿De qué proyecto hablamos? Elige uno; este hilo seguirá conectado.',
   noSessions:
     'Todavía no veo una sesión activa de Codex. Abre Codex normalmente; los entornos privados no son accesibles aquí.',
   connected: 'Conectado a {project}. Puedes hablar con Codex en este hilo.',
@@ -220,7 +219,7 @@ const es: Record<Phrase, string> = {
 const tr: Record<Phrase, string> = {
   excerptNote: 'Alıntı — istersen yanıtın tamamını sorabilirsin.',
   paired: 'Bağlandık. “sessions” yazıp konuşmak istediğin projeyi seçebilirsin.',
-  choose: 'Hangi projeden bahsediyoruz? Aşağıdan seçip bu başlıkta yazabilirsin.',
+  choose: 'Hangi projeden bahsediyoruz? Aşağıdan seç; bu başlık bağlı kalacak.',
   noSessions:
     'Henüz canlı bir Codex oturumu göremiyorum. Codex’i normal şekilde aç; özel çalışma ortamlarına buradan erişilemiyor.',
   connected: '{project} projesine bağlandık. Bu başlıkta Codex ile konuşabilirsin.',

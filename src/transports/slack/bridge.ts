@@ -338,6 +338,12 @@ export class SlackBridge {
               b.elements?.some((e: any) => e.action_id?.startsWith('session_')),
           );
         if (selector) {
+          if (
+            this.store.db
+              .prepare('SELECT 1 FROM selectors WHERE channel=? AND root=? AND ts=?')
+              .get(channel, root, m.ts)
+          )
+            continue;
           this.selectors.edit(
             `legacy:${m.ts}`,
             channel,

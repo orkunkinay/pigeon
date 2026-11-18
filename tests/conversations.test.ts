@@ -7,6 +7,7 @@ import { Store } from '../src/store.js';
 import { Selectors } from '../src/transports/slack/selectors.js';
 import { internalPurpose } from '../src/core/session-visibility.js';
 import { HumanCommunication } from '../src/agent/coordinator.js';
+import { SlackBridge } from '../src/transports/slack/bridge.js';
 import { Voice } from '../src/conversation/voice.js';
 const signal = () => new AbortController().signal;
 test('proactive notifications bind their own thread and journal their exact update', async () => {
@@ -300,6 +301,45 @@ test('suppressed approval output is never remembered as a delivered message', ()
       /cancelled command/,
     );
     assert.equal(store.outgoing().length, 0);
+  } finally {
+    store.close();
+  }
+});
+
+test('history backfill never overwrites a current selector lifecycle confirmation', async () => {
+  const store = new Store(':memory:');
+  const selectors = new Selectors(store);
+  try {
+    store.bind('D', 'root', 'main');
+    const id = selectors.create('D', 'root', [], 'Choose');
+    selectors.sent(id, 'known.ts');
+    const context = {
+      store,
+      selectors,
+      config: { dmChannel: 'D', userId: 'HUMAN' },
+      botUser: 'BOT',
+      nextHistoryAt: 0,
+      app: {
+        client: {
+          conversations: {
+            async replies() {
+              return {
+                messages: [
+                  {
+                    user: 'BOT',
+                    ts: 'known.ts',
+                    text: 'Choose',
+                    blocks: [{ accessory: { action_id: 'session_select' } }],
+                  },
+                ],
+              };
+            },
+          },
+        },
+      },
+    };
+    await (SlackBridge.prototype as any).hydrate.call(context, 'D', 'root', 'main');
+    assert.equal(selectors.edits().length, 0);
   } finally {
     store.close();
   }
