@@ -41,3 +41,7 @@ $ node dist/cli.js voice reset
 <p>Options: <code>formality</code> (casual, neutral, formal), <code>humour</code> (dry, off), <code>verbosity</code> (brief, normal, detailed), <code>proactiveness</code>, <code>language</code>, <code>address</code>. The running service picks changes up within five seconds.</p>
 <h2>Several projects</h2>
 <p>Each Slack thread keeps one exact Codex session. Proactive notification threads are bound automatically, and quoting project names does not reopen selection. Send <code>sessions</code>, choose, and keep talking in that thread. A stale binding fails closed: Pigeon tells you the session went offline and sends nothing. It never falls through to another project.</p>
+
+<h2>Resume a goal, once</h2>
+<p>“Can you resume the goal?” changes the original session’s native goal flag and reads it back before confirming. Sending an ordinary chat turn is different: it can continue work while the goal remains paused. Pigeon preserves the existing objective and budget; unavailable native controls produce a clear limitation.</p>
+<p>When a discussion proposes an action, “Yes please” sends that exact instruction once. Another “Yes” reports its delivery state. “I did” after an external action remains a human report: Codex still verifies the result. Pausing goal continuation does not necessarily interrupt a running turn; ask to stop the task for that.</p>

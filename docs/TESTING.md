@@ -214,3 +214,5 @@ loaded without the new client receiving its events. Pigeon now retires that bran
 recreates a restricted one from durable memory. A regression tests that boundary.
 
 `scripts/verify-browser-conversation.ts` reads the exact disposable browser-test roots, stored bindings/jobs and native delivery ledger to verify that final browser pass. It saves no private conversation content.
+
+Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.

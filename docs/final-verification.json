@@ -1,7 +1,7 @@
 {
-  "date": "2026-11-18T14:08:39.337574+00:00",
-  "sourceCommit": "d2b24675cfc8810a9e9dcd4bbe12e99f9aa106e0",
-  "testsPassed": 91,
+  "date": "2026-11-18T15:20:17.305992+00:00",
+  "sourceCommit": "b2d25c7d894916e0e783db8c8bec4ca7a8f1bd27",
+  "testsPassed": 106,
   "typecheckPassed": true,
   "formatCheckPassed": true,
   "skillValidatorPassed": true,
@@ -24,13 +24,13 @@
   },
   "historySecretScan": {
     "passed": true,
-    "blobsScanned": 580,
-    "scope": "Text patterns for Slack and OpenAI token formats; not a general secret detector."
+    "blobsScanned": 603,
+    "scope": "Slack and OpenAI token text patterns; not a general secret detector."
   },
   "artifact": {
     "filename": "pigeon-dev-cli-0.1.0.tgz",
-    "bytes": 156616,
-    "sha256": "d45329226d8621d56daca2eed794de20ee5086332ffca84d57243913be5df2aa"
+    "bytes": 163557,
+    "sha256": "39bdd6f4885fac2a7f61ce46b0ad72d700ea0ea7938439f23bf15bdfec644133"
   },
   "globalApprovalPolicyChanged": false,
   "remotePublicationPerformed": false,
@@ -40,7 +40,8 @@
     "Pending approval termination/restart safety has local regression coverage; no real pending-approval process was terminated in this task.",
     "Companion mid-dispatch recovery tested with SQLite reopen and mocked runtime, not a production service kill.",
     "Physical sleep, network loss, reboot and production daemon crash remain uncertified.",
-    "Native live-only discovery/join is not atomic."
+    "Native live-only discovery/join is not atomic.",
+    "New native goal routing passed real Codex RPC and bridge regression tests; real Slack browser ingress was unavailable because AgentLane required lane preparation."
   ],
   "conversationMemoryEvidence": "docs/conversation-memory-proof.json",
   "browserConversationEvidence": "docs/browser-conversation-proof.json",
@@ -52,5 +53,8 @@
     449
   ],
   "renderedSitePagesChecked": 14,
-  "nativeSidebarOverrideClaimed": false
+  "nativeSidebarOverrideClaimed": false,
+  "nativeGoalEvidence": "docs/native-goal-proof.json",
+  "nativeGoalSlackCheck": "docs/native-goal-slack-check.json",
+  "nativeGoalRealSlackIngressVerified": false
 }

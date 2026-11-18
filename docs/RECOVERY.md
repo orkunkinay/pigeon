@@ -107,3 +107,5 @@ The process-crash probe terminates only its own disposable app-server during `sl
 it never kills the production daemon. Physical sleep, network loss and reboot remain
 uncertified. This is a preview with verified safety boundaries, not an assertion that
 all Codex surfaces or arbitrary external operations can be recovered automatically.
+
+Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.

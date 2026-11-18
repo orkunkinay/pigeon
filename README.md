@@ -191,3 +191,5 @@ Codex’s own policy; Pigeon never approves automatically.
 
 MIT licensed. Prepared for `orkunkinay/pigeon`; no remote repository or npm
 package is created by setup.
+
+Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](docs/GOALS.md) for exact controls, one-use confirmations and verified limits.

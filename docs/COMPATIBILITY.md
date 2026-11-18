@@ -54,3 +54,5 @@ local tests plus real Codex/Slack API evidence; see `conversation-memory-proof.j
 The authenticated browser-click pass also passed, including restart, single connection, in-place picker replacement and automatic question continuation; `browser-conversation-proof.json`. Internal
 branches and fixtures are hidden from Pigeon's Slack, MCP and CLI lists; native Codex
 client sidebars remain under their own control.
+
+Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.

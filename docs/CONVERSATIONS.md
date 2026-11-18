@@ -97,3 +97,5 @@ See [testing](TESTING.md) for live API/runtime evidence and the separately repor
 browser verification status.
 
 The [authenticated browser check](browser-conversation-proof.json) verifies recall across a companion restart, quote-safe identity, in-place picker replacement and one-shot pending-question continuation without main execution. The [migration check](thread-migration-proof.json) separately records repair of the exact reported notification thread without saving private message content.
+
+Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.

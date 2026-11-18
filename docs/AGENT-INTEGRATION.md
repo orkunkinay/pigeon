@@ -74,3 +74,5 @@ Discovery conventions were verified against current [official skills documentati
 Recovery adds no mutating MCP tool. `pigeon_list_sessions` discovers without execution; `pigeon_get_status` returns the caller’s latest recovery state/mode/category. The installed `references/recovery.md` explains verification, writer locks and uncertain operations. Explicit Slack continuation remains owned by the main controller.
 
 MCP notification roots now retain the exact originating main identity and journal the posted update. Replies stay in that conversation without reconnecting. The existing five tools and permission boundaries are unchanged. Read-only session listing excludes registered internal branches and Pigeon fixtures. See [conversation memory](CONVERSATIONS.md).
+
+Native goal resume/pause is distinct from ordinary task continuation. See [native goals and confirmed actions](GOALS.md) for exact controls, one-use confirmations and verified limits.
