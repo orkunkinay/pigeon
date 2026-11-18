@@ -1,3 +1,4 @@
+import { validateNativeResponse } from '../../core/requests/validation.js';
 import { EventEmitter } from 'node:events';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -23,6 +24,7 @@ export class CodexRpc extends EventEmitter {
   version?: string;
   private socket?: WebSocket;
   private nextId = 0;
+  private nativeRequests = new Map<string, RpcMessage>();
   private pending = new Map<
     number,
     { resolve: (v: any) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }
@@ -51,6 +53,15 @@ export class CodexRpc extends EventEmitter {
         return;
       }
       if (message.method) {
+        if (
+          message.id !== undefined &&
+          ['item/commandExecution/requestApproval', 'item/tool/requestUserInput'].includes(
+            message.method,
+          )
+        )
+          this.nativeRequests.set(JSON.stringify(message.id), message);
+        if (message.method === 'serverRequest/resolved')
+          this.nativeRequests.delete(JSON.stringify(message.params?.requestId));
         this.emit(message.id === undefined ? 'notification' : 'request', message);
         return;
       }
@@ -70,6 +81,7 @@ export class CodexRpc extends EventEmitter {
         p.reject(new Error('Codex disconnected; delivery may be unknown'));
       }
       this.pending.clear();
+      this.nativeRequests.clear();
       this.emit('disconnected');
     });
     try {
@@ -112,7 +124,12 @@ export class CodexRpc extends EventEmitter {
     this.socket!.send(JSON.stringify(message));
   }
   respond(id: string | number, result: unknown) {
+    const key = JSON.stringify(id);
+    const request = this.nativeRequests.get(key);
+    if (!request) throw Error('No pending native request on this connection');
+    validateNativeResponse(request.method!, request.params, result);
     this.send({ id, result });
+    this.nativeRequests.delete(key);
   }
   async close() {
     const ws = this.socket;
