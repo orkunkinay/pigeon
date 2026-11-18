@@ -51,6 +51,6 @@ Conversation ownership is now sticky across ordinary messages and restarts. New
 notification roots bind automatically; exact old provenance is repaired without
 replacing a deliberate selection. Journal retrieval and selector replacement have
 local tests plus real Codex/Slack API evidence; see `conversation-memory-proof.json`.
-The authenticated browser-click pass is recorded separately when available. Internal
+The authenticated browser-click pass also passed, including restart, single connection, in-place picker replacement and automatic question continuation; `browser-conversation-proof.json`. Internal
 branches and fixtures are hidden from Pigeon's Slack, MCP and CLI lists; native Codex
 client sidebars remain under their own control.

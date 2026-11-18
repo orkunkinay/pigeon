@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-18T14:03:23.251Z",
+  "inputSource": "Authorized paired Slack account through AgentLane screenshots and renderer input; actual Socket Mode ingress.",
+  "notificationRootAutomaticallyBound": true,
+  "quotedOtherProjectsDidNotTriggerSelection": true,
+  "sameThreadRecallBeforeAndAfterCompanionRestart": true,
+  "replacementForkAfterRestart": true,
+  "mainControlActionCountUnchanged": true,
+  "pendingQuestionSubmittedOnce": true,
+  "pendingQuestionAnsweredAfterSingleConnect": true,
+  "pickerUpdatedInPlaceWithoutControls": true,
+  "internalLegacyFixturesExcludedFromOptions": true,
+  "exactSlackRepliesReadBack": true,
+  "privateMessageContentIncluded": false
+}

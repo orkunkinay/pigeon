@@ -58,7 +58,7 @@ npm run build
 npm pack
 ```
 
-The local suite currently has 90 tests, including a real Unix WebSocket fixture,
+The local suite currently has 91 tests, including a real Unix WebSocket fixture,
 out-of-order RPC response correlation, disconnect failure, crash recovery, expired
 queues, durable Unicode chunking, actual ingress authorization, secret-input exclusion,
 and one-use approval controls. CI is configured; no remote CI run has occurred.
@@ -139,7 +139,7 @@ tests. No physical Mac sleep, reboot, or Codex-daemon restart certification is c
 
 ## Session Recovery Manager verification
 
-Current suite: **90 local tests**. Native recovery tests use daemon **0.170.0** and
+Current suite: **91 local tests**. Native recovery tests use daemon **0.170.0** and
 its matching official app-server binary. No production daemon or unrelated worker
 was terminated. [Recovery guarantees](RECOVERY.md) describe the exact state machine.
 
@@ -187,8 +187,13 @@ then recalled it after the database/runtime client were reopened. The journal co
 was 267 and 449 characters within the unchanged 12,000-character allowance. A real
 Slack picker message was replaced through `chat.update` and read back without its
 controls; the pending read-only question was requeued once and a replay rejected.
-This does **not** claim a human browser click or the complete authenticated Socket Mode
-reply loop for this new feature. That browser pass is separate.
+This API test is separate from the authenticated browser pass in
+`browser-conversation-proof.json`. That pass used the paired account through AgentLane,
+real Socket Mode ingress and actual Connect controls: notification recall survived a
+companion restart, quoted project names kept the binding, and one selection replaced
+the picker while the original question was answered without resubmission. Main control
+actions were unchanged. Browser inputs were authorized automation, not a claim that a
+person physically typed them.
 
 `thread-migration-proof.json` records repair of the exact reported notification thread:
 existing selection preserved, original update indexed, two legacy picker replacements
@@ -207,3 +212,5 @@ Opt-in scripts:
 The first restart probe exposed a stale subscription: a persisted fork ID could remain
 loaded without the new client receiving its events. Pigeon now retires that branch and
 recreates a restricted one from durable memory. A regression tests that boundary.
+
+`scripts/verify-browser-conversation.ts` reads the exact disposable browser-test roots, stored bindings/jobs and native delivery ledger to verify that final browser pass. It saves no private conversation content.

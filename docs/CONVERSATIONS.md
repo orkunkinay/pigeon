@@ -95,3 +95,5 @@ names, bounded relevant retrieval, SQLite reopen, root retention, hidden interna
 identities, one-use selectors, durable replacement edits and pending-question replay.
 See [testing](TESTING.md) for live API/runtime evidence and the separately reported
 browser verification status.
+
+The [authenticated browser check](browser-conversation-proof.json) verifies recall across a companion restart, quote-safe identity, in-place picker replacement and one-shot pending-question continuation without main execution. The [migration check](thread-migration-proof.json) separately records repair of the exact reported notification thread without saving private message content.
