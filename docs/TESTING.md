@@ -58,7 +58,7 @@ npm run build
 npm pack
 ```
 
-The local suite currently has 67 tests, including a real Unix WebSocket fixture,
+The local suite currently has 78 tests, including a real Unix WebSocket fixture,
 out-of-order RPC response correlation, disconnect failure, crash recovery, expired
 queues, durable Unicode chunking, actual ingress authorization, secret-input exclusion,
 and one-use approval controls. CI is configured; no remote CI run has occurred.
@@ -136,3 +136,38 @@ Additional opt-in scripts:
 
 Live Slack checks are interactive experiments, not twelve fully automated end-to-end
 tests. No physical Mac sleep, reboot, or Codex-daemon restart certification is claimed.
+
+## Session Recovery Manager verification
+
+Current suite: **78 local tests**. Native recovery tests use daemon **0.170.0** and
+its matching official app-server binary. No production daemon or unrelated worker
+was terminated. [Recovery guarantees](RECOVERY.md) describe the exact state machine.
+
+| Requested case | Verification | Evidence / limit |
+| --- | --- | --- |
+| A: idle session | Real Slack/runtime | Original loaded thread accepted one next turn, mode `reconnected-original-runtime`; duplicate proof. |
+| B: closed process | Real isolated app-server | Normal stdin EOF exit code 0, saved before resume, exact original thread and completed continuation; normal-exit proof. Full interactive terminal shutdown not separately tested. |
+| C: interrupted work | Real Slack/runtime + local tests | Native last turn was interrupted; bounded reconciliation context and partial-artifact inspection preceded continuation. No blind replay. |
+| D: crash | Real isolated app-server + Slack | SIGKILL only the owned disposable process during harmless sleep; same original saved ID recovered. Main artifact remained unchanged. |
+| E: duplicate messages | Real Slack/runtime + concurrency tests | Three resume controls, two recovery operations and two distinct native turns. Immediate duplicate coalesced. |
+| F: multiple projects | Local selection + actual bound Slack route | Selector ambiguity fails closed, exact binding retained despite generic other project words; no large-scale stress claim. |
+| G: inquiry isolation | Real Slack/runtime | Context-snapshot discussion answered while main remained `notLoaded`. It did not claim a native fork or fabricated command result. |
+| H: stale approval | Local actual coordinator tests | One-use, expiry and disconnect generation rejection; manager blocks native waiting flags. This task did not terminate a real pending-approval process. |
+| I: companion restart during recovery | Real SQLite reopen + mocked runtime | Before-dispatch attempts interrupt safely; unconfirmed dispatch quarantines. No mid-flight production service kill was induced. |
+| J: existing writer | Real two-process runtime | Shared resume rejected the private original writer before that disposable process exited. No competing worker created. |
+| K: installation | Clean package + live upgrade | Empty-prefix install and staging survived source deletion; upgraded skill/MCP discovered; fresh task sent real notification without Pigeon in prompt. |
+| L: Slack continuation | Real authenticated Slack | “Continue my last Codex session” plus harmless test constraints recovered the exact bound original and received its marker/artifact report. |
+
+Evidence: `recovery-manager-proof.json`, `recovery-normal-exit-proof.json`,
+`recovery-duplicate-proof.json`, `awareness-notify-proof.json`, `package-proof.json`.
+The first interactive continuation exposed a conservative selector bug: a generic
+project word triggered clarification, with no execution. Its regression fix preserves
+an exact binding unless the user explicitly names a conflicting project. Another
+sentence-boundary case (`Continue. First …`) now routes as explicit continuation.
+
+Reproduce with opt-in `scripts/probe-recovery.ts --run`, ask about the disposable
+thread in Slack, run `scripts/verify-recovery.ts --discussion`, then send the explicit
+continuation and run `scripts/verify-recovery.ts`. `--run --normal-exit` instead
+performs a separate isolated normal-exit recovery without sending Slack messages.
+These use only disposable fixtures and normal Codex quota. Browser-submitted test
+messages come from the authorized paired account, not fabricated Slack events.
