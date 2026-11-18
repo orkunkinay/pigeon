@@ -48,6 +48,11 @@ export class NativeGoals {
           'GOAL_CHANGED',
           'The native goal changed during this request. I haven’t resumed a different objective.',
         );
+      if (current.status === 'complete')
+        throw new RecoveryError(
+          'GOAL_COMPLETE',
+          'The goal completed during recovery. I haven’t restarted it.',
+        );
       if (current.status === status) return { mode: 'goal-already-set', goalStatus: status };
       dispatched = true;
       const changed = await this.adapter.rpc.call('thread/goal/set', {

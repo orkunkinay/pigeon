@@ -89,7 +89,7 @@ const en = {
   goalAlreadyActive:
     '{project}’s native goal is already active. I haven’t sent another resume request.',
   goalPaused: '{project}’s native goal is paused. An already-running turn may still finish.',
-  goalObserved: 'The native goal request was accepted; it now reports {status}.',
+  goalObserved: 'After the native control request, the goal reports {status}.',
   ambiguous:
     'What should I pass along? Use the buttons for a pending approval, or send a specific instruction.',
   interrupt: 'Asked Codex to stop the current turn on {project}.',
@@ -149,7 +149,7 @@ const es: Record<Phrase, string> = {
   goalAlreadyActive:
     'El objetivo nativo de {project} ya está activo. No he enviado otra solicitud.',
   goalPaused: 'El objetivo nativo de {project} está pausado. Un turno en curso puede terminar.',
-  goalObserved: 'La solicitud nativa fue aceptada; ahora el objetivo indica {status}.',
+  goalObserved: 'Después de la solicitud nativa, el objetivo indica {status}.',
   excerptNote: 'Extracto: puedes pedir la respuesta completa.',
   paired: 'Ya estamos conectados. Escribe “sessions” y elige el proyecto.',
   choose: '¿De qué proyecto hablamos? Elige uno; este hilo seguirá conectado.',
@@ -239,7 +239,7 @@ const tr: Record<Phrase, string> = {
   goalActive: '{project} yerel hedefi şimdi etkin.',
   goalAlreadyActive: '{project} yerel hedefi zaten etkin. Başka bir devam isteği göndermedim.',
   goalPaused: '{project} yerel hedefi duraklatıldı. Devam eden tur yine de bitebilir.',
-  goalObserved: 'Yerel hedef isteği kabul edildi; mevcut durum {status}.',
+  goalObserved: 'Yerel kontrol isteğinden sonra hedefin durumu: {status}.',
   excerptNote: 'Alıntı — istersen yanıtın tamamını sorabilirsin.',
   paired: 'Bağlandık. “sessions” yazıp konuşmak istediğin projeyi seçebilirsin.',
   choose: 'Hangi projeden bahsediyoruz? Aşağıdan seç; bu başlık bağlı kalacak.',

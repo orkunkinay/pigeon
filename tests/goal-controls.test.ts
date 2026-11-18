@@ -216,3 +216,16 @@ test('pausing a native goal does not start or interrupt a coding turn', async ()
     f.store.close();
   }
 });
+
+test('a goal completed while recovery connects is not restarted', async () => {
+  const f = fixture();
+  try {
+    (f.control as any).recovery.ensureLoaded = async () => {
+      f.goal.status = 'complete';
+    };
+    await assert.rejects(f.control.set(session, 'active'), /completed during recovery/);
+    assert.ok(!f.calls.some((c) => c.method === 'thread/goal/set'));
+  } finally {
+    f.store.close();
+  }
+});
