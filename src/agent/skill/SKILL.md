@@ -9,7 +9,7 @@ Your human can be reached away from this computer through the existing Pigeon co
 
 **Talk to the fork. Direct the main. Approve through the coordinator.**
 
-Slack discussion goes to a restricted conversational branch or read-only status service. Main keeps working. The branch receives fresh observed activity and remembers its own discussion; it cannot execute instructions, send human requests, or approve anything. Native history forks are used when a completed boundary is available; otherwise a labelled context snapshot is used. Isolation is runtime-version gated and fails closed.
+Slack discussion goes to a restricted conversational branch or read-only status service. Each Slack thread keeps its original main identity until an explicit session switch. Quoted project names never change ownership. Main keeps working. The branch receives fresh observed activity and a bounded selection from the durable thread journal (original update, relevant older statements and recent exchanges); it cannot execute instructions, send human requests, or approve anything. Native history forks are used when a completed boundary is available; otherwise a labelled context snapshot is used. Isolation is runtime-version gated and fails closed.
 
 Explicit execution requests go to the original main session using steering or a new turn. A discussion recommendation is not authorization. A short assent only acts on a previously displayed proposal. Missing context or unclear project selection requires clarification, not guessing. Only relevant discussion context is handed off; casual chat stays out of main.
 
