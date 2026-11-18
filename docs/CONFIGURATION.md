@@ -33,7 +33,7 @@ A CLI version alone does not prove that its running shared daemon matches.
 
 Current resource limits are implementation constants: two concurrent discussions,
 eight loaded branches, sixteen answers before branch rotation, one hour idle branch
-retirement, eight bounded retained exchanges per conversation. They are not a
+retirement, root plus 256 journal events per conversation, and a 12,000-character retrieval budget. They are not a
 personality workflow or editable compatibility bypass. Saved session discovery scans
 up to 200 recent records; an existing exact binding can locate older metadata.
 Native approvals have their own short expiry; ordinary dialogue does not expire after
@@ -44,3 +44,5 @@ is preserved for review rather than overwritten. Uninstall does not remove Codex
 project files, or Slack's copies of messages.
 
 Recovery has no automatic execution-resumption setting. Normal reconnect restores communication only. The default 30-second completed-attempt coalescing window is independent from request expiry and conversation memory. `sessions` lists saved as well as live conversations; `doctor` reads persisted recovery diagnostics without modifying active attempts. See [recovery](RECOVERY.md).
+
+Conversation memory is automatic: root plus up to 256 recent events, selected into at most 12,000 serialized characters per question. There is no personality or token-setting workflow. New notification threads are automatically bound. Existing installations migrate exact recorded provenance during setup/service startup. See [conversation memory](CONVERSATIONS.md).

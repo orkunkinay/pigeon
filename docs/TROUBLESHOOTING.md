@@ -46,3 +46,7 @@ removing its runtime directory.
 ## Recovery failure categories
 
 `pigeon doctor` reports the latest recovery category. `WRITER_CONFLICT` requires the original owner to release the saved thread; Pigeon never breaks a lock. `BLOCKED` requires the current human request or fresh native approval. `DIRECTORY_UNAVAILABLE` requires restoring access to the original project directory. `IDENTITY_CHANGED` fails before execution. `UNCERTAIN` or `RUNTIME_DISCONNECTED` means no automatic replay: inspect the original session and native result. See [recovery](RECOVERY.md).
+
+## Repeated connection prompts or forgotten updates
+
+Upgrade with `pigeon setup`. Notification provenance repairs old unbound roots without guessing or overwriting an explicit selection. A quoted project name no longer changes a bound thread. Exact-thread backfill restores older visible updates when Slack still has them. Old pickers are replaced on backfill; new pickers are replaced after connection. Use “switch to …” or “sessions” only when you intend to change the thread’s main session. Missing/deleted Slack history is not fabricated.

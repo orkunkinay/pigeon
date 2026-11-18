@@ -58,7 +58,7 @@ npm run build
 npm pack
 ```
 
-The local suite currently has 79 tests, including a real Unix WebSocket fixture,
+The local suite currently has 89 tests, including a real Unix WebSocket fixture,
 out-of-order RPC response correlation, disconnect failure, crash recovery, expired
 queues, durable Unicode chunking, actual ingress authorization, secret-input exclusion,
 and one-use approval controls. CI is configured; no remote CI run has occurred.
@@ -139,7 +139,7 @@ tests. No physical Mac sleep, reboot, or Codex-daemon restart certification is c
 
 ## Session Recovery Manager verification
 
-Current suite: **79 local tests**. Native recovery tests use daemon **0.170.0** and
+Current suite: **89 local tests**. Native recovery tests use daemon **0.170.0** and
 its matching official app-server binary. No production daemon or unrelated worker
 was terminated. [Recovery guarantees](RECOVERY.md) describe the exact state machine.
 
@@ -171,3 +171,39 @@ continuation and run `scripts/verify-recovery.ts`. `--run --normal-exit` instead
 performs a separate isolated normal-exit recovery without sending Slack messages.
 These use only disposable fixtures and normal Codex quota. Browser-submitted test
 messages come from the authorized paired account, not fabricated Slack events.
+
+## Durable conversation memory and selector UX
+
+Current local suite: **89 tests**. The new tests exercise exact notification binding
+and provenance repair, quote-safe sticky routing without rediscovering other projects,
+root retention, relevant historical retrieval, strict serialized-context budget,
+SQLite reopen, project grouping, one-use/scoped selection, atomic pending-question
+requeue, stale controls, persistent internal identities and lost fork subscriptions.
+
+`conversation-memory-proof.json` uses a real Codex runtime and official Slack API,
+with synthetic questions and selection in an isolated Store. The notification marker
+was absent from the original main seed; the branch recalled it from the journal,
+then recalled it after the database/runtime client were reopened. The journal context
+was 267 and 449 characters within the unchanged 12,000-character allowance. A real
+Slack picker message was replaced through `chat.update` and read back without its
+controls; the pending read-only question was requeued once and a replay rejected.
+This does **not** claim a human browser click or the complete authenticated Socket Mode
+reply loop for this new feature. That browser pass is separate.
+
+`thread-migration-proof.json` records repair of the exact reported notification thread:
+existing selection preserved, original update indexed, two legacy picker replacements
+acknowledged. It deliberately excludes private message content and session identity.
+
+Opt-in scripts:
+
+- `scripts/probe-conversation-memory.ts --run`: creates disposable read-only runtime
+  fixtures and a real companion notification plus a private selector-test root.
+- `scripts/verify-conversation-memory.ts --run`: isolated Store with real runtime/API
+  marker recall, client/database restart, selector update and idempotency assertions.
+- `scripts/repair-notification-thread.ts --run TIMESTAMP`: a narrowly scoped developer
+  repair requiring exact existing Pigeon provenance in the paired DM. No arbitrary
+  workspace message search or session-name guessing.
+
+The first restart probe exposed a stale subscription: a persisted fork ID could remain
+loaded without the new client receiving its events. Pigeon now retires that branch and
+recreates a restricted one from durable memory. A regression tests that boundary.

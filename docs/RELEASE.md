@@ -5,7 +5,7 @@ a claim that all Codex surfaces or every requested reliability scenario are supp
 
 Completed locally:
 
-- TypeScript build, 79 local tests, formatting, package installation checks.
+- TypeScript build, 89 local tests, formatting, package installation checks.
 - Live Slack continuity, active status/steer/interrupt, approval and structured-input tests.
 - Keychain-backed credentials and persistent macOS background service.
 - README, visual reconstruction, architecture, security, compatibility, research,

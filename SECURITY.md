@@ -29,9 +29,9 @@ surfaces. This preview has not undergone an independent security audit.
   is not claimed.
 - Pending payloads are stored locally in SQLite inside a mode-0700 directory. Main
   database mode is 0600; WAL files are protected by the directory. Completed inbox/outbox message
-  bodies are cleared. The last bounded question/reply plus eight bounded discussion exchanges per mapped
-  Slack thread are retained locally for follow-ups until the mapping changes or
-  Pigeon is uninstalled. Branch runtime retirement does not erase useful dialogue.
+  bodies are cleared. The last bounded question/reply and a journal of the root plus up to 256 recent events
+  per mapped Slack thread are retained locally. Retrieval stays scoped to the selected
+  main session; uninstall removes Pigeon state. Branch runtime retirement does not erase useful dialogue.
   It is timestamped and never treated as fresh evidence. A bounded delivery-race buffer
   keeps at most 100 agent replies; old completed-turn records are pruned after 24 hours. Retention is bounded, but SQLite pages and OS backups can retain
   deleted bytes; this is not forensic secure erasure. Slack keeps its own copies.
@@ -86,3 +86,7 @@ checkpoint restoration. The live-only check and join remain two server calls; se
 [upstream limitations](docs/UPSTREAM.md) for the residual writer-ownership race.
 
 Recovery persists bounded local verification context and metadata-only audit phases. A per-session SQLite uniqueness constraint coordinates attempts, and Codex’s native writer lock remains authoritative across processes. Pending requests block new recovery turns. Fixed Git inspection disables optional locks and fsmonitor; it does not run project scripts. External side effects remain the original agent’s responsibility to verify. Uncertain dispatch is quarantined rather than retried.
+
+## Thread memory
+
+The local journal retains the original root plus up to 256 recent events per conversation. Retrieval is scoped to the bound main identity and distinguishes queued from delivered output. Context is bounded; SQLite pages and backups may retain deleted bytes. Existing Slack retention still applies. Backfill reads only the exact session-bound paired DM thread and only the paired human/own bot messages; a manual project switch does not reattribute another session’s history. Selectors are scoped, one-use and generation checked; replacement edits remove controls. A pending read-only question may resume after selection, but execution and approval controls are not replayed.

@@ -32,7 +32,7 @@ runtime-dependent; version numbers alone do not guarantee attachment.
 | Native conversational forks | Implemented and verified, version restricted | Two actual Slack questions reused one native fork while the original main turn continued; `live-fork-proof.json`. Restricted to daemon 0.170.0. |
 | Read-only discussion isolation | Implemented and verified, version restricted | Empty owned cwd, read-only/network-off sandbox, no shell/MCP/apps/plugins/hooks/collaboration/goals. Vendor sandbox helper denied a real write; `sandbox-denial-proof.json`. |
 | Context-snapshot discussion | Implemented with restrictions | Used when no completed history boundary is available; explicitly distinguished from a native fork. Local regression coverage, not a separate real Slack proof. |
-| Discussion continuity | Implemented and verified | Same branch for follow-ups; eight bounded exchanges persist across local SQLite reopen. Idle branches retire after one hour; useful memory remains. |
+| Discussion continuity | Implemented and verified | Same connection reuses a branch; source-attributed journals persist across SQLite reopen and replacement branches. Idle branches retire after one hour; useful memory remains. |
 | Saved conversation recovery | Implemented and verified, runtime restricted | Exact original thread cold-loaded after controlled app-server crash via actual Slack; orderly EOF-exit recovery separately verified. `recovery-manager-proof.json`, `recovery-normal-exit-proof.json`. |
 | Recovery duplicates and idle continuation | Implemented and verified | Three actual Slack resume requests resulted in two original main turns; the immediate duplicate reused the second. `recovery-duplicate-proof.json`. |
 | Recovery crash/idempotency state | Implemented with restrictions | Real SQLite reopen, dispatch uncertainty, request blocks and known-receipt reconciliation tests. No production daemon killed mid-dispatch. |
@@ -46,3 +46,11 @@ active-writer locks. Discovery and live joining are not an atomic server operati
 the check/join race remains experimental (see UPSTREAM.md). An old Codex client can fall back to an embedded runtime even while a daemon
 exists; `doctor` tells you whether Pigeon can see a shared runtime, but cannot prove
 that every window is attached to it.
+
+Conversation ownership is now sticky across ordinary messages and restarts. New
+notification roots bind automatically; exact old provenance is repaired without
+replacing a deliberate selection. Journal retrieval and selector replacement have
+local tests plus real Codex/Slack API evidence; see `conversation-memory-proof.json`.
+The authenticated browser-click pass is recorded separately when available. Internal
+branches and fixtures are hidden from Pigeon's Slack, MCP and CLI lists; native Codex
+client sidebars remain under their own control.

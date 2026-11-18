@@ -56,8 +56,8 @@ supporting references, registers its MCP tools, and adds a short global awarenes
 
 In Slack, DM Pigeon `sessions`, choose a recognizable project, and continue in
 that thread. Separate threads keep separate projects. When several sessions exist,
-Pigeon asks you to choose; it does not guess. A message that prompted a selector
-is **not sent automatically** after selection—send your instruction in that thread.
+Pigeon asks you to choose; it does not guess. A pending read-only question continues once after selection. Execution instructions
+are not replayed by delayed selector controls; send those after connection.
 
 Slack requires an app installation and a Socket Mode token once. This preview’s
 standalone installer still asks you to transfer those two tokens into its local
@@ -70,6 +70,15 @@ to recover the original saved thread. Pigeon checks pending requests and current
 state, captures partial-work evidence, and asks main to verify unfinished operations
 before continuing. Duplicate continuations are coalesced; uncertain delivery is never
 replayed. This recovers conversation, not a terminated process. See [recovery](docs/RECOVERY.md).
+
+## The thread remembers
+
+A notification already knows which agent sent it. Reply in its thread: no repeated
+connection step, and quoting another project does not change the session. Pigeon
+retrieves the original update, relevant earlier statements and recent exchanges from
+a durable local journal within a fixed context budget. Internal branches stay out of
+its session picker. After connection, the picker becomes a plain confirmation and
+a pending read-only question continues once. See [conversation memory](docs/CONVERSATIONS.md).
 
 ## Talk naturally
 

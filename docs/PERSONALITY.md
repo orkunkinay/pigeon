@@ -79,10 +79,12 @@ Unknown nuance goes to restricted discussion, never to main by default. Explicit
 
 ## What Pigeon remembers
 
-Pigeon stores **one bounded last question/reply per mapped Slack thread** for status
-referents, plus up to eight bounded discussion exchanges separately from main history. It keeps up to 2,000
-characters of the question and 3,000 of the reply, with its timestamp and exact Codex
-session identity. That provides referents for “those failures” and similar follow-ups.
+Pigeon stores a source-attributed journal of what the human, main agent and discussion
+branch actually said. The root update and up to 256 recent events survive restarts.
+Each question receives only the root, relevant older statements and recent exchanges
+within a fixed 12,000-character journal budget. A small last-question/reply cache
+also resolves simple status referents. Historical reports are never fresh runtime proof.
+See [conversation memory](CONVERSATIONS.md).
 
 There is **no 30-minute conversation cutoff**. A normal pause or service restart does
 not discard the reference. Selecting a different project in the thread clears this
