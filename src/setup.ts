@@ -19,6 +19,7 @@ export async function setup(codexBin: string) {
   const nonce = randomBytes(24).toString('hex');
   const path = '/' + nonce;
   const manifest = await readFile(new URL('../slack-manifest.json', import.meta.url), 'utf8');
+  const icon = `data:image/png;base64,${(await readFile(new URL('../assets/pigeon-icon.png', import.meta.url))).toString('base64')}`;
   // Local first: no developer configuration token or OAuth client secret is collected.
   const server = createServer(async (req, res) => {
     const address = server.address();
@@ -29,7 +30,7 @@ export async function setup(codexBin: string) {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     );
     if (req.headers.host !== `127.0.0.1:${address.port}` || req.url !== path) {
       res.writeHead(404);
@@ -38,7 +39,7 @@ export async function setup(codexBin: string) {
     if (req.method === 'GET') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.end(
-        `<!doctype html><title>Pigeon setup</title><style>body{font:17px system-ui;max-width:680px;margin:60px auto;padding:24px;color:#183b30}input,textarea{display:block;width:100%;padding:12px;margin:12px 0;box-sizing:border-box}button{padding:12px 24px}textarea{height:160px}</style><h1>Pigeon</h1><p>Your coding agent is one message away.</p><ol><li><a href="https://api.slack.com/apps" target="_blank" rel="noreferrer">Create a Slack app</a> using “Paste a manifest”. Use the manifest below and choose your workspace.</li><li>Install the app in that workspace. Copy its Bot User OAuth Token.</li><li>Under Basic Information, generate an App-Level Token with only <code>connections:write</code>.</li></ol><textarea readonly>${manifest.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</textarea><form method="post" autocomplete="off"><input type="hidden" name="csrf" value="${nonce}"><label>Bot token<input name="bot" type="password" autocomplete="off" required></label><label>App-level token${savedApp ? ' (leave blank to keep the saved token)' : ''}<input name="app" type="password" autocomplete="off" ${savedApp ? '' : 'required'}></label><button>Save to Keychain</button></form><p>Tokens go directly to this local process and macOS Keychain. Slack’s developer authorization is required once. No hosted service or public webhook is used.</p>`,
+        `<!doctype html><title>Pigeon setup</title><style>body{font:17px system-ui;max-width:680px;margin:60px auto;padding:24px;color:#183b30}input,textarea{display:block;width:100%;padding:12px;margin:12px 0;box-sizing:border-box}button{padding:12px 24px}textarea{height:160px}</style><h1>Pigeon</h1><p>Your coding agent is one message away.</p><ol><li><a href="https://api.slack.com/apps" target="_blank" rel="noreferrer">Create a Slack app</a> using “Paste a manifest”. Use the manifest below and choose your workspace.</li><li>Install the app in that workspace. Copy its Bot User OAuth Token.</li><li>Under Basic Information, generate an App-Level Token with only <code>connections:write</code>.</li><li>Optional: under Basic Information, Display Information, upload this image as the app icon. Slack has no API for this, so it must be done once by hand.<br><img src="${icon}" alt="Pigeon app icon" width="96" height="96" style="border-radius:20px;margin-top:8px"> <a download="pigeon-icon.png" href="${icon}">Download icon</a></li></ol><textarea readonly>${manifest.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</textarea><form method="post" autocomplete="off"><input type="hidden" name="csrf" value="${nonce}"><label>Bot token<input name="bot" type="password" autocomplete="off" required></label><label>App-level token${savedApp ? ' (leave blank to keep the saved token)' : ''}<input name="app" type="password" autocomplete="off" ${savedApp ? '' : 'required'}></label><button>Save to Keychain</button></form><p>Tokens go directly to this local process and macOS Keychain. Slack’s developer authorization is required once. No hosted service or public webhook is used.</p>`,
       );
       return;
     }

@@ -9,7 +9,10 @@ You need permission to install a custom app in the intended workspace.
 4. Copy the Bot User OAuth Token into the local page’s **Bot token** password field.
 5. Under Basic Information → App-Level Tokens, create a token named Pigeon with
    **only `connections:write`**. Copy it into the local **App-level token** field.
-6. Save to Keychain. Pigeon validates the credentials with Slack, then displays a random
+6. Optional: under Basic Information → Display Information, upload the Pigeon icon
+   from the setup page (`assets/pigeon-icon.png` in the package). Slack offers no API or
+   manifest field for the app icon, so this is a one-time manual step.
+7. Save to Keychain. Pigeon validates the credentials with Slack, then displays a random
    pairing phrase locally. DM that phrase to Pigeon from the Slack identity you will use.
 7. After pairing, the background service is installed. DM `sessions`, choose your project,
    and continue in that Slack thread.

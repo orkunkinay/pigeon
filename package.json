@@ -11,6 +11,7 @@
     "README.md",
     "LICENSE",
     "slack-manifest.json",
+    "assets/pigeon-icon.png",
     "npm-shrinkwrap.json"
   ],
   "engines": {
