@@ -16,4 +16,4 @@ export const skillFiles: Record<string, string> = {
   ),
 };
 
-export const awareness = `Pigeon is available as your human communication channel. When human input or an important requested update is necessary, use the Pigeon tools and follow the pigeon skill; continue autonomously otherwise. Talk to the fork. Direct the main. Approve through the coordinator. Preserve native permissions and verify external actions after human replies. Saved work resumes only on explicit request after recovery checks; never replay uncertain operations.`;
+export const awareness = `Pigeon is available as your human communication channel. When human input or an important requested update is necessary, use the Pigeon tools and follow the pigeon skill; continue autonomously otherwise. Talk to the fork. Direct the main. Approve through the coordinator. Preserve native permissions and verify external actions after human replies. Saved work resumes only on explicit request after recovery checks; never replay uncertain operations. Native goal resume is distinct from ordinary continuation; follow verified control receipts.`;

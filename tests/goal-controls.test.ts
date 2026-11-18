@@ -170,3 +170,49 @@ test('a crashed handoff becomes uncertain and cannot gain authorization from ano
     store.close();
   }
 });
+
+test('missing goals never create a replacement objective', async () => {
+  const calls: string[] = [];
+  const control = new NativeGoals(
+    {
+      rpc: {
+        async call(method: string) {
+          calls.push(method);
+          return { goal: null };
+        },
+      },
+    } as any,
+    {} as any,
+  );
+  await assert.rejects(control.set(session, 'active'), /no native goal/);
+  assert.deepEqual(calls, ['thread/goal/get']);
+});
+
+test('a lost native setter receipt is uncertain, with no chat fallback or retry', async () => {
+  const f = fixture();
+  try {
+    const original = (f.control as any).adapter.rpc.call;
+    (f.control as any).adapter.rpc.call = async (method: string, p: any) => {
+      const result = await original(method, p);
+      if (method === 'thread/goal/set') throw Error('connection lost after applying');
+      return result;
+    };
+    await assert.rejects(f.control.set(session, 'active'), (e: any) => e.code === 'UNCERTAIN');
+    assert.equal(f.goal.status, 'active');
+    assert.equal(f.calls.filter((c) => c.method === 'thread/goal/set').length, 1);
+    assert.ok(f.calls.every((c) => c.method.startsWith('thread/goal/')));
+  } finally {
+    f.store.close();
+  }
+});
+
+test('pausing a native goal does not start or interrupt a coding turn', async () => {
+  const f = fixture();
+  try {
+    f.goal.status = 'active';
+    assert.equal((await f.control.set(session, 'paused')).goalStatus, 'paused');
+    assert.ok(f.calls.every((c) => c.method.startsWith('thread/goal/')));
+  } finally {
+    f.store.close();
+  }
+});
