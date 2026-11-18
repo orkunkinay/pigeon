@@ -199,18 +199,24 @@ export class SlackBridge {
       const root = body.message?.thread_ts || body.message?.ts;
       if (!root) return;
       try {
+        if (!['approval_accept', 'approval_decline'].includes(action.action_id))
+          throw Error('Unknown action');
         this.approvals.resolve(
           action.value,
           body.channel.id,
           root,
           action.action_id === 'approval_accept' ? 'accept' : 'decline',
         );
-        store.post(randomUUID(), body.channel.id, root, this.voice.say('decisionSent'));
+        store.post(randomUUID(), body.channel.id, root, this.voice.say('nativeUncertain'));
       } catch {
         store.post(randomUUID(), body.channel.id, root, this.voice.say('approvalGone'));
       }
     });
-    this.rpc.on('notification', (m) => this.schedule(() => this.notification(m)));
+    this.rpc.on('notification', (m) => {
+      if (m.method === 'serverRequest/resolved')
+        this.approvals.resolved(m.params?.requestId, m.params?.threadId);
+      this.schedule(() => this.notification(m));
+    });
     this.rpc.on('request', (m) => {
       if (!this.discussions.handle(m)) this.approvals.receive(m);
     });
@@ -242,7 +248,6 @@ export class SlackBridge {
       failure('observation');
     } // A telemetry failure must not drop native notifications.
     if (m.method === 'serverRequest/resolved') {
-      this.approvals.resolved(p.requestId);
       return;
     }
     await this.notifications.handle(m);
@@ -279,6 +284,10 @@ export class SlackBridge {
             discussion_profile_verified: this.rpc.version === '0.170.0',
             current_session_id: call.session || null,
             native_goal: nativeGoal || null,
+            arbitration: {
+              native: 'closure-only; winner unavailable',
+              mcp: 'Slack-only; no native local answer path',
+            },
             saved_recovery: 'explicit-request-only',
             recovery: call.session
               ? this.recovery.operations.latest(call.session)
@@ -393,29 +402,13 @@ export class SlackBridge {
     let intent = classify(text);
     let request = text;
     log('route', { category: category(intent) });
-    if (
-      intent !== 'interrupt' &&
-      intent !== 'status' &&
-      intent !== 'sessions' &&
-      intent !== 'resume' &&
-      intent !== 'goal_resume' &&
-      intent !== 'goal_pause' &&
-      this.human?.answer(channel, root, text)
-    ) {
+    if (this.approvals.answer(channel, root, text)) return;
+    if (this.human?.answer(channel, root, text)) {
       log('route', { category: category(intent, true) });
       return;
     }
     if (intent === 'sessions') {
       await this.choose(channel, root, /stopped|unfinished/i.test(text));
-      return;
-    }
-    if (
-      !['interrupt', 'status', 'sessions', 'resume', 'goal_resume', 'goal_pause'].includes(
-        intent,
-      ) &&
-      this.approvals.answer(channel, root, text)
-    ) {
-      this.store.post(`reply:${id}`, channel, root, this.voice.say('answerSent'));
       return;
     }
     const bound = this.store.binding(channel, root);
@@ -745,10 +738,27 @@ export class SlackBridge {
         }
       }
       this.approvals.expire();
+      await this.approvals.reconcile();
       if (Date.now() >= this.nextPruneAt) {
         this.store.prune();
         this.human.prune();
         this.nextPruneAt = Date.now() + 60000;
+      }
+      for (const edit of Date.now() >= this.nextPostAt ? this.approvals.edits() : []) {
+        try {
+          await this.app.client.chat.update({
+            channel: edit.channel,
+            ts: edit.ts,
+            text: edit.text,
+            blocks: [],
+          });
+          this.approvals.edited(edit.token, edit.desired);
+          this.nextPostAt = Date.now() + 1000;
+        } catch {
+          this.nextPostAt = Date.now() + 30000;
+          failure('native_edit');
+          break;
+        }
       }
       for (const edit of Date.now() >= this.nextPostAt ? this.selectors.edits() : []) {
         try {
@@ -778,7 +788,7 @@ export class SlackBridge {
           }
           const posted = await this.app.client.chat.postMessage({
             channel: row.channel,
-            thread_ts: row.root,
+            thread_ts: row.root || undefined,
             text: row.text,
             blocks: row.blocks ? JSON.parse(row.blocks) : undefined,
             unfurl_links: false,
@@ -786,6 +796,8 @@ export class SlackBridge {
             parse: 'none',
           });
           this.nextPostAt = Date.now() + 1000;
+          if (row.id.startsWith('approval:') && posted.ts)
+            this.approvals.posted(row.id.slice(9), posted.ts);
           this.store.sent(row.id, posted.ts);
           if (row.id.startsWith('selector:') && posted.ts)
             this.selectors.sent(row.id.slice(9), posted.ts);

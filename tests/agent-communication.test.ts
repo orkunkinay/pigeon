@@ -218,7 +218,7 @@ test('rebinding a question thread cannot send an answer to the previous session'
       signal(),
     );
     store.bind('D-human', 'root-1', 'two');
-    assert.equal(human.answer('D-human', 'root-1', 'yes'), false);
+    assert.equal(human.answer('D-human', 'root-1', 'yes'), true);
     const result = await human.call(
       {
         name: 'pigeon_ask_human',
@@ -294,5 +294,26 @@ test('real MCP stdio discovery forwards runtime metadata and returns correlated 
     await stop();
     store.close();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('closed MCP questions retain a non-executing context after payload pruning', async () => {
+  const { human, store } = fixture();
+  try {
+    const q = await human.call(
+      {
+        name: 'pigeon_ask_human',
+        session: 'one',
+        arguments: { message: 'Which?', wait_seconds: 0 },
+      },
+      signal(),
+    );
+    human.answer('D-human', 'root-1', 'Amber');
+    assert.equal(human.answer('D-human', 'root-1', 'Run the tests'), true);
+    store.db.prepare('DELETE FROM human_requests WHERE id=?').run(q.request_id);
+    assert.equal(human.answer('D-human', 'root-1', 'Resume the goal'), true);
+    assert.equal(human.answer('D-human', 'unrelated', 'hello'), false);
+  } finally {
+    store.close();
   }
 });

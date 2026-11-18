@@ -30,6 +30,9 @@ export class HumanCommunication {
       status TEXT NOT NULL, channel TEXT NOT NULL, root TEXT, response TEXT, expires INTEGER,
       created INTEGER, UNIQUE(session,request_key));
       UPDATE human_requests SET status='uncertain' WHERE status='creating';`);
+    store.db
+      .exec(`CREATE TABLE IF NOT EXISTS human_roots(channel TEXT,root TEXT,session TEXT,request_id TEXT,PRIMARY KEY(channel,root));
+      INSERT OR IGNORE INTO human_roots SELECT channel,root,session,id FROM human_requests WHERE root IS NOT NULL AND tool<>'pigeon_notify_human';`);
     this.repairBindings();
   }
   repairBindings() {
@@ -55,6 +58,8 @@ export class HumanCommunication {
       request_id: row.id,
       status: row.status,
       session_id: row.session,
+      answer_scope: row.tool === 'pigeon_notify_human' ? 'notification' : 'slack-only',
+      native_runtime_acceptance: 'not-observed',
       ...(row.response
         ? {
             reply: row.response,
@@ -86,9 +91,33 @@ export class HumanCommunication {
     const row = this.store.db
       .prepare('SELECT * FROM human_requests WHERE channel=? AND root=?')
       .get(channel, root) as RequestRow | undefined;
-    if (!row) return false;
-    if (this.store.binding(channel, root) !== row.session) return false;
-    if (row.status === 'answered' || row.tool === 'pigeon_notify_human') return false;
+    if (!row) {
+      if (
+        !this.store.db
+          .prepare('SELECT 1 FROM human_roots WHERE channel=? AND root=?')
+          .get(channel, root)
+      )
+        return false;
+      this.store.post(
+        `human-closed:${root}`,
+        channel,
+        root,
+        this.voice().say('humanRequestClosed'),
+      );
+      return true;
+    }
+    if (row.tool === 'pigeon_notify_human') return false;
+    if (this.store.binding(channel, root) !== row.session || row.status === 'answered') {
+      this.store.post(
+        `human-closed:${row.id}`,
+        channel,
+        root,
+        this.voice().say('humanRequestClosed'),
+      );
+      return true;
+    }
+    if (typeof text !== 'string' || !text.trim() || text.length > 3000)
+      throw Error('Invalid human reply');
     if (row.status !== 'pending') {
       this.store.post(
         `human-closed:${row.id}`,
@@ -208,6 +237,10 @@ export class HumanCommunication {
           this.store.db
             .prepare('UPDATE human_requests SET status=?,root=? WHERE id=?')
             .run(notify ? 'delivered' : 'pending', root, id);
+          if (!notify)
+            this.store.db
+              .prepare('INSERT OR IGNORE INTO human_roots VALUES(?,?,?,?)')
+              .run(channel, root, call.session!, id);
           if (!this.store.binding(channel, root)) this.store.bind(channel, root, call.session!);
           this.store.db
             .prepare(
