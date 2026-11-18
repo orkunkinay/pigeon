@@ -13,3 +13,6 @@
 
 - Native goal resume/pause uses `thread/goal/get` and `thread/goal/set` with user provenance, preserving the existing objective and token budget. This is not arbitrary slash-command emulation. Pause stops goal continuation; it does not necessarily interrupt an executing turn. Ordinary “continue this task” remains session recovery or a new turn.
 - An explicit request executes without another proposal round. A proposed action needs one correlated assent. Sending, delivered and uncertain receipts survive restarts; unknown outcomes are not replayed. Native security approvals remain independent.
+
+- Native response validation runs against the original request before transport. One-time decisions only; no unoffered options or persistent grants. Invalid input leaves the request pending. Stock Codex has no winner acknowledgement: Pigeon reports `submitted_unknown` / `closed_unknown`, with `accepted` and `winner` null. Never replay unknown submissions. Fresh native replay can offer a new token, while old tokens remain unusable.
+- Native and MCP question threads retain small context tombstones after payload pruning so late text cannot become new work. New instructions belong in a project conversation. MCP results explicitly say `answer_scope: slack-only`; they are not native security decisions or evidence that a local reply lost.

@@ -27,6 +27,8 @@ Waiting tools return a request ID. If still pending, call the same tool with tha
 
 Speak like a concise, capable colleague. Distinguish observed progress from plans and uncertainty. Use the voice preferences returned by `pigeon_get_status`. For example: “Quick one — Microsoft is asking for number 88. Can you approve that?” After a reply, verify authentication actually succeeded.
 
+Native requests have their own Slack reply threads. Closed or uncertain request threads never accept new execution instructions; use the project conversation. On daemon 0.170.0, request closure does not reveal the winning answer. A submission or a closed prompt is not confirmed acceptance; never claim Slack won from either. Pigeon disables stale controls and keeps the outcome unknown when the runtime supplies no receipt. For questions that should be answerable locally or in Slack, prefer native structured user input when available. Do not duplicate the same question through a native prompt and MCP: MCP questions currently have a Slack-only answer path.
+
 Native execution and file approvals belong to Codex's own approval flow, forwarded where supported by the runtime bridge. These tools cannot grant permissions, replace approval buttons, or bypass policy. Send only the minimum development context needed. Only a confirmed delivery result means the transport accepted the message; uncertainty is not success.
 
 See [recovery states](references/recovery.md) when investigating stopped work, uncertainty or writer conflicts.

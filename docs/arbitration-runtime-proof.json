@@ -1,0 +1,357 @@
+{
+  "date": "2026-11-18T18:16:51.653Z",
+  "runtimeAcceptanceApi": "unavailable",
+  "fullWinnerGuarantee": false,
+  "tests": [
+    {
+      "kind": "question",
+      "timing": "pigeon-first",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Amber"
+    },
+    {
+      "kind": "question",
+      "timing": "local-first",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Teal"
+    },
+    {
+      "kind": "question",
+      "timing": "race-pigeon",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Amber"
+    },
+    {
+      "kind": "question",
+      "timing": "race-local",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Teal"
+    },
+    {
+      "kind": "question",
+      "timing": "delay-pigeon",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Teal"
+    },
+    {
+      "kind": "question",
+      "timing": "delay-local",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Amber"
+    },
+    {
+      "kind": "question",
+      "timing": "malformed",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": true,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Amber"
+    },
+    {
+      "kind": "question",
+      "timing": "duplicate",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Amber"
+    },
+    {
+      "kind": "question",
+      "timing": "restart-pending",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Amber"
+    },
+    {
+      "kind": "question",
+      "timing": "restart-closed",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      },
+      "observedReply": "Teal"
+    },
+    {
+      "kind": "approval",
+      "timing": "pigeon-first",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 1,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "local-first",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "race-pigeon",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 1,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "race-local",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "delay-pigeon",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "delay-local",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 1,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "malformed",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 1,
+      "invalidRejectedBeforeSubmission": true,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "duplicate",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 1,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "restart-pending",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 1,
+      "commandExecutions": 1,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    },
+    {
+      "kind": "approval",
+      "timing": "restart-closed",
+      "runtimeVersion": "0.170.0",
+      "sameOriginalRequest": true,
+      "originalThreadPreserved": true,
+      "terminalOutcomes": 1,
+      "observedCompletionEvents": 0,
+      "commandExecutions": 0,
+      "invalidRejectedBeforeSubmission": false,
+      "softwareReceipt": {
+        "status": "closed_unknown",
+        "authority": "codex",
+        "accepted": null,
+        "winner": null
+      }
+    }
+  ]
+}

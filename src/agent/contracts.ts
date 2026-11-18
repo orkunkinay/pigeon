@@ -19,7 +19,7 @@ export const tools = [
       description:
         name === 'pigeon_notify_human'
           ? 'Send a concise human update without waiting for a human reply. Only delivered confirms transport acceptance. Never use for routine tool activity.'
-          : 'Ask the human a question or request an external action and wait for a correlated reply. On pending, reuse request_id. Human-reported completion must be independently verified. Cannot approve native operations or collect secrets.',
+          : 'Ask the human through the Slack-only reply path or request an external action and wait for a correlated reply. A local native prompt does not share this request. On pending, reuse request_id. Human-reported completion must be independently verified. Cannot approve native operations or collect secrets.',
       inputSchema: {
         type: 'object',
         properties: {

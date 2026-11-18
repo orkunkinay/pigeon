@@ -74,7 +74,7 @@ const en = {
   nativeUncertain:
     'There is no confirmed acceptance for this response. I will not resend it or treat replies here as new work.',
   nativeUnavailable:
-    'This request is no longer answerable here. No response was sent. Use the project conversation for new instructions.',
+    'This request is no longer answerable here. I will not send another response. Use the project conversation for new instructions.',
   nativeUseControls:
     'Use this request’s buttons in Slack or its original Codex controls. Text here cannot grant permission.',
   nativeInvalid:
@@ -157,7 +157,7 @@ const es: Record<Phrase, string> = {
   nativeUncertain:
     'No hay confirmación de aceptación. No reenviaré la respuesta ni trataré este hilo como una nueva instrucción.',
   nativeUnavailable:
-    'Esta solicitud ya no se puede responder aquí. No se envió nada. Usa la conversación del proyecto para instrucciones nuevas.',
+    'Esta solicitud ya no se puede responder aquí. No enviaré otra respuesta. Usa la conversación del proyecto para instrucciones nuevas.',
   nativeUseControls:
     'Usa los botones de esta solicitud o los controles originales de Codex. El texto no concede permisos.',
   nativeInvalid:
@@ -258,7 +258,7 @@ const tr: Record<Phrase, string> = {
   nativeUncertain:
     'Yanıtın kabul edildiği doğrulanmadı. Yeniden göndermeyeceğim ve bu yanıtı yeni talimat saymayacağım.',
   nativeUnavailable:
-    'Bu istek artık buradan yanıtlanamaz. Yanıt gönderilmedi. Yeni talimatlar için proje konuşmasını kullan.',
+    'Bu istek artık buradan yanıtlanamaz. Başka yanıt göndermeyeceğim. Yeni talimatlar için proje konuşmasını kullan.',
   nativeUseControls:
     'Bu isteğin düğmelerini veya Codex kontrollerini kullan. Metin yanıtı izin vermez.',
   nativeInvalid:
