@@ -1,41 +1,45 @@
 {
-  "date": "2026-11-18T12:46:54.583379+00:00",
-  "sourceCommit": "8c1cdf10e1b11e6a2b3a4d75d9f219d2c3db6438",
-  "gitIdentity": {
-    "name": "orkunkinay",
-    "email": "orkunkinay@sabanciuniv.edu"
-  },
+  "date": "2026-11-18T13:12:48.659315+00:00",
+  "sourceCommit": "5241693df383f10770cee49cfb0c76c9d9f60974",
+  "testsPassed": 79,
+  "typecheckPassed": true,
+  "formatCheckPassed": true,
+  "skillValidatorPassed": true,
   "slackConnected": true,
   "codexConnected": true,
   "runtimeVersion": "0.170.0",
   "discussionProfileVerified": true,
   "durableLaunchAgentInstalled": true,
-  "testsPassed": 67,
-  "typecheckPassed": true,
-  "formatCheckPassed": true,
-  "skillValidatorPassed": true,
+  "cleanPackageEvidence": "docs/package-proof.json",
+  "recoveryEvidence": [
+    "docs/recovery-manager-proof.json",
+    "docs/recovery-normal-exit-proof.json",
+    "docs/recovery-duplicate-proof.json"
+  ],
+  "freshSkillEvidence": "docs/awareness-notify-proof.json",
+  "websiteRecoveryRender": {
+    "viewportCssWidth": 500,
+    "horizontalOverflow": false,
+    "brokenImages": 0
+  },
   "historySecretScan": {
     "passed": true,
-    "blobsScanned": 408,
+    "blobsScanned": 491,
     "scope": "Text patterns for Slack and OpenAI token formats; not a general secret detector."
   },
   "artifact": {
     "filename": "pigeon-dev-cli-0.1.0.tgz",
-    "bytes": 107841,
-    "sha256": "bd4a762c3ccc942989be2c3c71674178f6ebc09505dbb9442c8e9c16f4f397e3"
+    "bytes": 259660,
+    "sha256": "0c3b7bb201ccf8f244f508b472e2867f2b378eb3b6c5c248ae94b2644209e646"
   },
-  "cleanPackageEvidence": "docs/package-proof.json",
-  "forkContinuityEvidence": "docs/live-fork-proof.json",
-  "kernelSandboxEvidence": "docs/sandbox-denial-proof.json",
-  "nativeApprovalEvidence": "docs/fork-era-approval-proof.json",
-  "freshSkillQuestionEvidence": "docs/awareness-ask-proof.json",
   "globalApprovalPolicyChanged": false,
   "remotePublicationPerformed": false,
   "limitations": [
-    "Discussion isolation profile verified only on daemon 0.170.0.",
-    "Saved conversation recovery is not a terminated execution checkpoint.",
-    "History fallback contains bounded observed facts, not complete activity.",
-    "Native live-only check and join are not atomic.",
-    "Physical sleep, reboot, network loss and daemon restart not certified."
+    "Saved conversation recovery is not a process checkpoint.",
+    "Unknown dispatch without a native receipt stays quarantined, not replayed.",
+    "Pending approval termination/restart safety has local regression coverage; no real pending-approval process was terminated in this task.",
+    "Companion mid-dispatch recovery tested with SQLite reopen and mocked runtime, not a production service kill.",
+    "Physical sleep, network loss, reboot and production daemon crash remain uncertified.",
+    "Native live-only discovery/join is not atomic."
   ]
 }

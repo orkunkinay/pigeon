@@ -1,9 +1,12 @@
 {
-  "date": "2026-11-18T12:45:36.310Z",
+  "date": "2026-11-18T13:11:45.033Z",
   "node": "v24.18.0",
   "cleanPrefixInstall": true,
   "cliHelp": true,
   "immutableRuntimeSurvivedSourceDeletion": true,
-  "totalInstallAndStageMs": 3664,
-  "tarballBytes": 107841
+  "recoverySchemaInitialized": true,
+  "noExecutionOnInitialization": true,
+  "recoverySkillPackaged": true,
+  "totalInstallAndStageMs": 5911,
+  "tarballBytes": 259660
 }
