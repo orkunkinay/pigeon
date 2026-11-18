@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-18T13:11:45.033Z",
+  "date": "2026-11-18T14:05:27.765Z",
   "node": "v24.18.0",
   "cleanPrefixInstall": true,
   "cliHelp": true,
@@ -7,6 +7,7 @@
   "recoverySchemaInitialized": true,
   "noExecutionOnInitialization": true,
   "recoverySkillPackaged": true,
-  "totalInstallAndStageMs": 5911,
-  "tarballBytes": 259660
+  "conversationJournalVerified": true,
+  "totalInstallAndStageMs": 4372,
+  "tarballBytes": 156616
 }

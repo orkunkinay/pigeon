@@ -1,7 +1,7 @@
 {
-  "date": "2026-11-18T13:12:48.659315+00:00",
-  "sourceCommit": "5241693df383f10770cee49cfb0c76c9d9f60974",
-  "testsPassed": 79,
+  "date": "2026-11-18T14:08:39.337574+00:00",
+  "sourceCommit": "d2b24675cfc8810a9e9dcd4bbe12e99f9aa106e0",
+  "testsPassed": 91,
   "typecheckPassed": true,
   "formatCheckPassed": true,
   "skillValidatorPassed": true,
@@ -24,13 +24,13 @@
   },
   "historySecretScan": {
     "passed": true,
-    "blobsScanned": 491,
+    "blobsScanned": 580,
     "scope": "Text patterns for Slack and OpenAI token formats; not a general secret detector."
   },
   "artifact": {
     "filename": "pigeon-dev-cli-0.1.0.tgz",
-    "bytes": 259660,
-    "sha256": "0c3b7bb201ccf8f244f508b472e2867f2b378eb3b6c5c248ae94b2644209e646"
+    "bytes": 156616,
+    "sha256": "d45329226d8621d56daca2eed794de20ee5086332ffca84d57243913be5df2aa"
   },
   "globalApprovalPolicyChanged": false,
   "remotePublicationPerformed": false,
@@ -41,5 +41,16 @@
     "Companion mid-dispatch recovery tested with SQLite reopen and mocked runtime, not a production service kill.",
     "Physical sleep, network loss, reboot and production daemon crash remain uncertified.",
     "Native live-only discovery/join is not atomic."
-  ]
+  ],
+  "conversationMemoryEvidence": "docs/conversation-memory-proof.json",
+  "browserConversationEvidence": "docs/browser-conversation-proof.json",
+  "reportedThreadMigrationEvidence": "docs/thread-migration-proof.json",
+  "journalContextBudgetCharacters": 12000,
+  "threadJournalRecentEventLimit": 256,
+  "exampleContextCharacters": [
+    267,
+    449
+  ],
+  "renderedSitePagesChecked": 14,
+  "nativeSidebarOverrideClaimed": false
 }
