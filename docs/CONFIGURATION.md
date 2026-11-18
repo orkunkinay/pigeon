@@ -1,0 +1,43 @@
+# Configuration
+
+Run `pigeon setup` once. On an already paired installation it updates the staged
+service, skill and references, MCP launcher, and owned awareness paragraph using
+saved Keychain credentials. It verifies Slack authorization online. Use
+`pigeon setup --reconnect` to replace credentials through the local setup form.
+No JSON editing is required.
+
+```bash
+pigeon status
+pigeon doctor
+pigeon sessions
+pigeon logs
+pigeon voice
+pigeon uninstall
+```
+
+`pigeon voice --help` lists lightweight voice settings: formality, humour, verbosity,
+proactiveness, preferred language, and form of address. The default is `colleague`.
+Personality changes presentation, never observed facts or execution permissions.
+See [personality](PERSONALITY.md) for examples and notification policies.
+
+Local state lives in `~/.pigeon` (override with `PIGEON_HOME` for isolated development).
+Codex registration respects `CODEX_HOME`; skill discovery is verified through Codex,
+with global skills installed in `~/.agents/skills/pigeon` on the supported setup.
+Tokens stay in macOS Keychain; do not put tokens in configuration or environment logs.
+
+The verified discussion isolation profile is daemon 0.170.0. `status` reports the
+runtime version/profile, and `doctor` identifies unavailable shared runtime control.
+Unknown versions retain read-only deterministic status and reject model discussion.
+A CLI version alone does not prove that its running shared daemon matches.
+
+Current resource limits are implementation constants: two concurrent discussions,
+eight loaded branches, sixteen answers before branch rotation, one hour idle branch
+retirement, eight bounded retained exchanges per conversation. They are not a
+personality workflow or editable compatibility bypass. Saved session discovery scans
+up to 200 recent records; an existing exact binding can locate older metadata.
+Native approvals have their own short expiry; ordinary dialogue does not expire after
+30 minutes. Human requests specify their own bounded timeout and return expiry state.
+
+Setup and uninstall edit only owned records/files. Modified skill or MCP configuration
+is preserved for review rather than overwritten. Uninstall does not remove Codex,
+project files, or Slack's copies of messages.

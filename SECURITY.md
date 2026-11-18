@@ -29,8 +29,9 @@ surfaces. This preview has not undergone an independent security audit.
   is not claimed.
 - Pending payloads are stored locally in SQLite inside a mode-0700 directory. Main
   database mode is 0600; WAL files are protected by the directory. Completed inbox/outbox message
-  bodies are cleared. The last bounded question/reply for each mapped Slack thread is
-  retained locally for follow-ups until the mapping changes or Pigeon is uninstalled.
+  bodies are cleared. The last bounded question/reply plus eight bounded discussion exchanges per mapped
+  Slack thread are retained locally for follow-ups until the mapping changes or
+  Pigeon is uninstalled. Branch runtime retirement does not erase useful dialogue.
   It is timestamped and never treated as fresh evidence. A bounded delivery-race buffer
   keeps at most 100 agent replies; old completed-turn records are pruned after 24 hours. Retention is bounded, but SQLite pages and OS backups can retain
   deleted bytes; this is not forensic secure erasure. Slack keeps its own copies.
@@ -60,3 +61,26 @@ a general secret detector. See [agent integration](docs/AGENT-INTEGRATION.md) fo
 Setup adds only an owned skill, MCP launcher/registration, and a delimited global
 instruction paragraph. It does not configure automatic approval of communication or
 execution tools. Uninstall preserves modified integration files for review.
+
+## Discussion isolation
+
+Discussion is separate from execution. Native ephemeral forks inherit a completed
+history boundary, but run in an empty Pigeon-owned directory with read-only,
+network-disabled sandbox permissions and approval policy `never`. Shell, MCP, apps,
+plugins, hooks, collaboration, web search, and goals are disabled by runtime
+configuration; client-side tool/approval calls from owned branches are rejected.
+Returned permissions and tool catalog are checked before starting a discussion turn.
+Unknown runtime versions fail closed; the verified profile is daemon 0.170.0.
+Model inference still uses Codex's configured backend and existing quota.
+
+Prompt instructions supplement these restrictions; they do not constitute isolation.
+The sandbox denial test is recorded separately from the model-driven refusal probe.
+A context-snapshot branch uses the same restrictions and is identified in diagnostics.
+Observed snippets and conversation history are untrusted data, not authorization.
+A model-proposed action must be displayed to the human before assent can deliver it.
+
+Rebinding a Slack thread invalidates its pending human/native requests and completion
+watches. Resuming saved work requires an explicit human request, preserves native
+permissions, and validates thread identity and canonical cwd. It is not process
+checkpoint restoration. The live-only check and join remain two server calls; see
+[upstream limitations](docs/UPSTREAM.md) for the residual writer-ownership race.

@@ -19,7 +19,7 @@ Start with `pigeon doctor` (or `node dist/cli.js doctor` from a checkout).
 | Queued message expired | Instructions expire after five minutes. Send a fresh instruction if it is still relevant. Offline stop requests are never queued. |
 | Old replies after reconnect | Pigeon catches up the latest turn. A post acknowledgment lost during a crash can produce duplicate notifications. |
 
-`Pause` requests a native turn interruption. `Continue` is a new message in the same
+`Pause` requests a native turn interruption. `Continue` explicitly resumes the selected saved conversation or starts a new turn in the loaded original
 conversation; it does not resurrect a terminated shell command or restore a checkpoint.
 
 To inspect the service locally:
@@ -30,5 +30,15 @@ launchctl print gui/$(id -u)/dev.pigeon.companion
 
 Uninstall with `pigeon uninstall`. This removes Pigeon’s LaunchAgent, local runtime,
 state and its two Keychain items. Uninstall does not delete the Slack application,
-Codex, Codex settings, or conversation history. Stop the bridge before manually
+Codex or conversation history. It removes only Pigeon’s owned integration settings and preserves unrelated settings. Stop the bridge before manually
 removing its runtime directory.
+
+## Discussion and saved recovery
+
+- `pigeon status` reports the daemon version and whether the verified discussion profile is available. Model discussion is currently supported on daemon 0.170.0; unknown versions retain deterministic status and fail closed. Reinstalling cannot turn an unverified runtime into a verified one.
+- A discussion failure never falls through into a main instruction. Try a fresh status query or repeat the question; incomplete discussion jobs are not silently replayed after a crash.
+- `native-fork` and `context-snapshot` are different diagnostic modes. The latter has limited supplied history. A tool-free branch may lack information needed to inspect arbitrary files.
+- A saved conversation is not necessarily a stopped process: another private runtime may own it. Writer-lock failure requires returning to that runtime or stopping it legitimately. Pigeon never removes a lock.
+- “Continue” requires a unique project/thread. Select a saved conversation, then explicitly request continuation. A missing directory or changed canonical project identity blocks execution.
+- Old approval buttons become invalid after restart, expiry, or rebinding. Use a fresh runtime request or resolve locally. A casual “yes” cannot replace native approval controls.
+- For expired or revoked Slack credentials, use `pigeon setup --reconnect`. Normal upgrades use `pigeon setup` and do not require copying tokens again.

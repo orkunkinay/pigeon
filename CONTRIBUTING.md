@@ -6,8 +6,10 @@ The explicit scripts in `scripts/` are opt-in real integration experiments and c
 normal Codex usage; read their prompts first.
 
 Keep changes narrow. A runtime adapter must expose what it can actually observe
-and control. Do not substitute a resumed transcript for a running worker, retry an
-uncertain instruction, broaden a security policy, or choose an ambiguous session.
+and control. Do not portray saved-conversation recovery as restoration of a running process, retry an
+uncertain instruction, broaden main’s security policy, or choose an ambiguous session.
+Discussion must remain read-only and outside main. Native approvals must use their
+original request handler; a model-generated proposal cannot authorize execution.
 Add a regression test for routing, authorization, persistence, or protocol fixes.
 
 Never include private session logs, local configuration, or tokens in an issue,

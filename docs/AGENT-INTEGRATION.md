@@ -1,6 +1,6 @@
 # Pigeon inside your agent
 
-Pigeon adds a portable [Agent Skills entry point](../src/agent/skill/SKILL.md) and four MCP tools. They use the installed companion, its existing Slack connection, and its paired human. There is no second model or messaging service.
+Pigeon adds a portable [Agent Skills entry point](../src/agent/skill/SKILL.md) and five MCP tools. They use the installed companion, its existing Slack connection, and its paired human. There is no separate model provider or messaging service; conversational branches use existing Codex quota.
 
 `pigeon setup` installs these automatically. Existing paired installations can run `pigeon setup` again without copying credentials, or `pigeon install-agent` to repair only agent integration. Setup checks runtime skill discovery and the MCP tool catalog. `pigeon doctor` reports those checks and whether the registration is enabled.
 
@@ -14,10 +14,19 @@ Skill invocation remains conditional on the task. The paragraph improves awarene
 
 The [live awareness proof](awareness-notify-proof.json) launched a fresh Codex session with a task that did not mention Pigeon. Codex independently read the skill, checked availability, called the send tool, and delivered a message verified through Slack. This disposable test preauthorized only the named communication tool for that invocation; no persistent approval policy changed. Native runtime event forwarding was not involved. The [question round-trip proof](awareness-ask-proof.json) separately verified an authenticated Slack test reply returned to the original caller and was reflected in its follow-up message. The harmless reply was submitted through the authorized account using browser automation, not invented as a runtime event.
 
+## Discussion, execution, and approvals
+
+**Talk to the fork. Direct the main. Approve through the coordinator.**
+
+The skill and its supporting routing reference explain the implemented separation. Slack questions use observed status or a read-only branch. Explicit instructions use the main controller; a displayed proposal can supply a bounded handoff after assent. Native approval IDs and buttons go directly to their coordinator. Explicit continuation requests can recover saved conversations; the agent inspects partial work instead of replaying old operations.
+
+Model discussion is currently gated to daemon 0.170.0. Native forks inherit a completed boundary; reconstructed context is separately labelled when no boundary is available. Neither can execute project work or use the human messaging tools. See [architecture](ARCHITECTURE.md) and [live proof](live-fork-proof.json).
+
 ## Tools
 
 | Tool | Behavior |
 | --- | --- |
+| `pigeon_list_sessions` | Lists active/recent saved main conversations without starting work. |
 | `pigeon_get_status` | Availability, pairing, runtime connection, voice preferences, and tool names. No message is sent. |
 | `pigeon_notify_human` | Sends an update without waiting for a human response. `delivered` means Slack acknowledged it, not that the human read it. |
 | `pigeon_ask_human` | Sends a concrete question in its own reply thread and waits for a correlated answer. |
@@ -40,7 +49,7 @@ The MCP process has no Slack tokens or Slack connection. The socket is `~/.pigeo
 
 Codex currently supplies `_meta.threadId` on each MCP call, including shared MCP processes. Sending fails if attribution is absent; Pigeon never guesses from the working directory or the number of active sessions. For future clients, an adapter must provide equivalent per-call attribution. The tool schemas contain no Slack channel, workspace, or user identifiers.
 
-MCP communication also works from private Codex runtimes such as `codex exec`: answers return through that original process's waiting call. Pigeon may use persisted metadata to label a project, but never resumes history to pretend it has live control. Independent Slack steering and native event forwarding still require a session loaded in the shared daemon. Replies after a private session has ended cannot restart it through Pigeon.
+MCP communication also works from private Codex runtimes such as `codex exec`: answers return through that original process's waiting call. Pigeon may use persisted metadata to label a project, but never resumes history to pretend it has live control. Independent Slack steering and native event forwarding require a session loaded in the shared daemon; explicit saved recovery is a separate, writer-lock-respecting path. Replies after a private session has ended cannot restart it through Pigeon.
 
 Lost delivery acknowledgments become `uncertain` and are not automatically resent. Stable keys and request IDs deduplicate local retries. Slack delivery itself is not an exactly-once guarantee. Human reply text is bounded to 3,000 characters; answered/expired request records are pruned one day after their original expiry. Original question text is not stored in this request table, although Slack retains the sent message under its own retention policy.
 
@@ -48,7 +57,7 @@ Lost delivery acknowledgments become `uncertain` and are not automatically resen
 
 Codex's supported `mcp add/get/remove` commands manage registration. A stable, locally owned launcher points to Pigeon's immutable installed runtime, so routine upgrades do not rewrite customized MCP options. Repeated setup does not duplicate the skill or global instruction block. Existing unrelated `pigeon` skills or registrations cause a conflict instead of being overwritten.
 
-`pigeon uninstall` removes only owned, unchanged integration files and the exact instruction insertion. Modified skill files or MCP configuration are preserved and reported for review. User configuration, other skills, and unrelated instructions remain intact.
+`pigeon uninstall` removes only owned, unchanged integration files and the exact instruction insertion. Modified skill/supporting files or MCP configuration are preserved and reported for review. User configuration, other skills, and unrelated instructions remain intact.
 
 ## Verification
 

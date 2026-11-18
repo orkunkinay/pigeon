@@ -1,7 +1,8 @@
 # Compatibility
 
 Evidence collected on 2026-11-18, macOS 15.5 arm64, Node 24.18.0,
-Codex CLI 0.169.0 and managed app-server daemon 0.169.1. Capabilities are
+Codex CLI 0.169.0 and managed app-server daemon 0.170.0. Earlier baseline evidence
+used daemon 0.169.1; the fork-era evidence explicitly records the newer runtime. Capabilities are
 runtime-dependent; version numbers alone do not guarantee attachment.
 
 | Capability | Classification | Evidence or restriction |
@@ -28,10 +29,17 @@ runtime-dependent; version numbers alone do not guarantee attachment.
 | Pigeon skill and MCP discovery | Implemented and verified | Fresh Codex session independently read the skill and used its tools. Native first-use consent still applies. |
 | MCP notification and correlated question | Implemented and verified | Actual agent send, authenticated Slack reply, same original MCP caller, and Slack response readback; `awareness-notify-proof.json`, `awareness-ask-proof.json`. |
 | MCP external-action request | Implemented with restrictions | Same durable coordinator; local verification tests. A human report is not proof that authentication completed. Real provider authentication was not induced for this test. |
+| Native conversational forks | Implemented and verified, version restricted | Two actual Slack questions reused one native fork while the original main turn continued; `live-fork-proof.json`. Restricted to daemon 0.170.0. |
+| Read-only discussion isolation | Implemented and verified, version restricted | Empty owned cwd, read-only/network-off sandbox, no shell/MCP/apps/plugins/hooks/collaboration/goals. Vendor sandbox helper denied a real write; `sandbox-denial-proof.json`. |
+| Context-snapshot discussion | Implemented with restrictions | Used when no completed history boundary is available; explicitly distinguished from a native fork. Local regression coverage, not a separate real Slack proof. |
+| Discussion continuity | Implemented and verified | Same branch for follow-ups; eight bounded exchanges persist across local SQLite reopen. Idle branches retire after one hour; useful memory remains. |
+| Saved conversation recovery | Implemented and verified | Explicit Slack continue cold-loaded the exact original ID and restored native read-only/on-request settings; `live-fork-proof.json`. This restores conversation, not a terminated process. |
+| Historical activity snapshots | Implemented with restrictions | Paginated turns, then thread/read on capability errors, then bounded observed events. Unknown detail stays unknown. |
 | Slack screenshots | Unsupported | File uploads are not shipped in this preview. |
 | Clean package install | Implemented and verified | Empty-prefix install; staged CLI worked after source deletion. Separate from fresh-account Slack onboarding. |
 
-Pigeon does not take ownership of saved thread history or bypass active-writer
-locks. An old Codex client can fall back to an embedded runtime even while a daemon
+Pigeon resumes saved conversations only after an explicit request and never bypasses
+active-writer locks. Discovery and live joining are not an atomic server operation;
+the check/join race remains experimental (see UPSTREAM.md). An old Codex client can fall back to an embedded runtime even while a daemon
 exists; `doctor` tells you whether Pigeon can see a shared runtime, but cannot prove
 that every window is attached to it.

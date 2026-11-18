@@ -33,7 +33,13 @@ The bot token’s Slack capabilities are broader than Pigeon’s application all
 protect the token accordingly. A workspace administrator can revoke the app;
 Keychain storage does not make a compromised Slack account safe.
 
-Rerun `pigeon setup` to refresh credentials. It stops Pigeon’s service during the
-flow and preserves pairing when the workspace stays the same. Leave the app-token
+Rerun `pigeon setup` for a paired installation upgrade using saved credentials. Use
+`pigeon setup --reconnect` to reopen credential setup; this stops Pigeon’s service during
+the flow and preserves pairing when the workspace stays the same. Leave the app-token
 field blank to keep its saved Keychain value. A different workspace requires pairing again. Do not revoke other apps’
 tokens or change workspace security controls to get Pigeon working.
+
+Questions now stay in a restricted conversational branch. Explicit instructions go to
+main; native approval controls go to the original handler. Each MCP human request gets
+its own reply thread. Selecting a different project supersedes old pending requests
+and clears that discussion’s memory. See [architecture](ARCHITECTURE.md).

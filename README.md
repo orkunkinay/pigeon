@@ -9,8 +9,8 @@ Pigeon connects your running Codex sessions to Slack, so you can stay involved
 without returning to your terminal.
 
 **Working preview for macOS.** Real Slack round trips, live steering, native command
-approvals, and structured human input have been tested against Codex CLI 0.169.0
-and its shared daemon 0.169.1. See the [evidence](docs/TESTING.md), including the
+approvals, structured human input, native read-only forks, and saved conversation
+recovery have been tested. Current fork tests use Codex daemon 0.170.0 and CLI 0.169.0. See the [evidence](docs/TESTING.md), including the
 restrictions below. This package has not been published to npm.
 
 **Visual docs:** an interactive demo, annotated Slack setup guide, routing rules, troubleshooting
@@ -19,15 +19,22 @@ with `python3 -m http.server -d website` and rebuild the docs pages with `node w
 
 ![Pigeon conversation showing a real session continuity test](docs/demo.svg)
 
-```text
-You → Slack DM → Pigeon on your Mac → existing Codex daemon
-                                         ↕
-                                your original Codex session
+**Talk to the fork. Direct the main. Approve through the coordinator.**
+
+```mermaid
+flowchart LR
+    Slack[Slack] --> Router[Pigeon router]
+    Router -->|Questions| Fork[Restricted conversation fork]
+    Router -->|Instructions / stop| Main[Original main session]
+    Router -->|Approvals / human help| Coordinator[Request coordinator]
+    Router -->|Explicit continue| Recovery[Saved conversation recovery]
+    Recovery --> Main
+    Main -.->|Read-only observations| Fork
 ```
 
-Open Codex normally. Pigeon joins the shared local runtime; it doesn’t launch a
-replacement model or scrape a terminal. Status questions use observed activity.
-Instructions steer the active turn, or start the next turn in the same idle session.
+Open Codex normally. Questions stay beside the work; execution instructions reach the
+original thread. Pigeon uses native forks with enforced read-only permissions and
+no external tools. It never treats a saved transcript as proof of a running worker.
 
 ## Try it
 
@@ -44,7 +51,8 @@ node dist/cli.js setup
 
 Setup opens a local page with the Slack app manifest. Create and authorize the
 app, save its two tokens to Keychain, and send Pigeon the one-time pairing phrase.
-The installer then creates a persistent macOS LaunchAgent. You can close the terminal.
+The installer creates a persistent macOS LaunchAgent, installs the Pigeon skill and
+supporting references, registers its MCP tools, and adds a short global awareness paragraph. You can close the terminal.
 
 In Slack, DM Pigeon `sessions`, choose a recognizable project, and continue in
 that thread. Separate threads keep separate projects. When several sessions exist,
@@ -59,10 +67,12 @@ form. It does not offer a fictional one-click OAuth flow. See [Slack setup](docs
 
 | Message | What Pigeon does |
 | --- | --- |
-| “What are you doing?” | Returns live state and the latest observed agent message/command. |
+| “What are you doing?” | Returns observed state without a main turn. |
+| “Would CDP be faster?” | Discusses the trade-off in a restricted branch while main keeps working. |
+| “Tell Codex to benchmark that too.” | Hands relevant discussion context to the original main. |
 | “Focus on latency first.” | Sends your instruction to the original session; steers if a turn is active. |
 | “Pause.” | Requests interruption of that session’s active turn. This does not create a resumable process checkpoint. |
-| “Continue.” | Sends a new instruction in the same session. |
+| “Continue AgentLane.” | Resumes the selected saved conversation, or continues the loaded original main; never restores a killed process. |
 | “Let me know when it’s finished.” | Watches completion of the current Codex turn. |
 | A reply to a structured question | Resolves that exact pending request when there is one question. |
 | Approve once / Deny | Answers a native command-approval request with a one-time decision. |
@@ -76,13 +86,14 @@ whether authentication succeeded. Pigeon does not access Authenticator.
 
 Pigeon’s default `colleague` voice is casual, concise and honest about what it has
 actually observed. “What’s failing?” can follow a status question; “fix those first”
-keeps the same project and the previous exchange. Unknown details go to the original
-Codex worker, with no extra model API.
+keeps the same project and the previous exchange. Unknown details go to the restricted
+conversation branch, with no separate model API. A displayed proposal needs explicit assent
+before Pigeon passes it to main.
 
 Routine progress stays quiet. Human requests, meaningful failures, requested updates
 and completed turns get through. Customize with `pigeon voice`, for example
 `pigeon voice set humour off` or `pigeon voice set language tr`.
-See [personality and conversation](docs/PERSONALITY.md) for all options and limits.
+See [routing and recovery](docs/ARCHITECTURE.md) and [personality and conversation](docs/PERSONALITY.md) for all options and limits.
 
 ## Compatibility and boundaries
 
@@ -93,14 +104,15 @@ See [personality and conversation](docs/PERSONALITY.md) for all options and limi
   than arbitrary semantic milestones; one-question structured input; command approvals with
   a complete displayable command and no additional permission bundle; reconnect catch-up of
   the latest turn only. See [compatibility](docs/COMPATIBILITY.md).
-- **Experimental:** the Codex daemon/control protocol itself, cross-version behavior, and
+- **Implemented and verified on daemon 0.170.0:** native discussion forks, follow-up continuity, non-interfering Slack questions, and cold recovery of the original conversation.
+- **Experimental:** the Codex daemon/control protocol itself, cross-version behavior, the live-only join race, and
   recovery after a Codex daemon restart. Pigeon does not restart Codex during installation.
 - **Unsupported:** attaching to arbitrary private stdio/embedded runtimes; generic terminal
   injection; file-change or broad permission approvals; Slack file uploads/screenshots;
   multi-question forms; Windows/Linux installation.
 
-A saved conversation is not a live connection. Pigeon lists only sessions loaded
-in the connected daemon. It checks before joining with `thread/resume`; there is
+A saved conversation is not a live connection. Pigeon lists active and recent saved
+conversations, and resumes saved work only after an explicit request. It checks before joining with `thread/resume`; there is
 an upstream check/join race described in [the architecture](docs/ARCHITECTURE.md).
 Desktop and IDE compatibility depends on whether that particular surface uses the
 shared runtime. The dedicated Codex desktop app has not been tested here.
@@ -108,14 +120,15 @@ shared runtime. The dedicated Codex desktop app has not been tested here.
 ## Local, with no Pigeon service bill
 
 Pigeon uses Slack Socket Mode, your Mac, SQLite, and your existing Codex access.
-There is no cloud worker, tunnel, hosted database, separate LLM API, or recurring
+Fork conversations consume ordinary Codex quota. There is no cloud worker, tunnel,
+hosted database, separate LLM API, or recurring
 Pigeon subscription. **Codex’s own access and usage are still your responsibility.**
 Slack Free allows ten installed apps and exposes the latest 90 days of history;
 Pigeon occupies one app slot. [Slack’s Free limits](https://slack.com/help/articles/115002422943-Usage-limits-for-free-workspaces).
 
 ## Your agent knows Pigeon
 
-Setup installs a global skill, registers four human communication tools, and adds a short
+Setup installs a global skill, registers five human communication tools, and adds a short
 awareness paragraph without replacing your instructions. The agent can ask a question,
 request external assistance, send an update, or check whether its human is reachable.
 The tools share the existing companion and return replies to the original caller.

@@ -58,7 +58,7 @@ npm run build
 npm pack
 ```
 
-The local suite currently has 54 tests, including a real Unix WebSocket fixture,
+The local suite currently has 67 tests, including a real Unix WebSocket fixture,
 out-of-order RPC response correlation, disconnect failure, crash recovery, expired
 queues, durable Unicode chunking, actual ingress authorization, secret-input exclusion,
 and one-use approval controls. CI is configured; no remote CI run has occurred.
@@ -98,3 +98,41 @@ The suite also exercises real MCP stdio and a private Unix socket, durable corre
 replies, request expiry, uncertain delivery, native-approval separation, and reversible
 registration through the actual Codex CLI in an isolated home. These registration tests
 require an installed Codex binary, but no runtime, model, Slack credentials, or network.
+
+## Fork-first architecture verification
+
+The newer experiments used daemon **0.170.0**, independently from the earlier
+0.169.1 baseline above. See `live-fork-proof.json`, `sandbox-denial-proof.json`,
+and `fork-era-approval-proof.json` for identifiers and assertions.
+
+| Requirement | Result | Evidence and limits |
+| --- | --- | --- |
+| Isolated conversational fork | Verified, real Slack/runtime | Native fork recalled the original marker. Two questions added no main user item; main retained its active turn. |
+| Follow-up continuity | Verified, real Slack/runtime | Second question reused the same fork and discussed the preceding answer. |
+| Fork-to-main handoff | Verified, real Slack/runtime | Explicit benchmark instruction reached the original main thread. |
+| Active steering | Verified, real Slack/runtime | Explicit latency instruction retained the original active-turn identity. |
+| Main interruption | Verified, real Slack/runtime | Stop request interrupted that exact main turn. |
+| Saved session recovery | Verified, real Slack/runtime | Disposable thread unloaded before explicit continue; same ID, canonical cwd, marker history, and native permissions restored. |
+| Native approval independent of fork | Verified, real Slack/runtime | Harmless printf approved once via authenticated UI; original main completed. |
+| Multiple session isolation | Local regression + earlier two-worker live evidence | Cross-project ambiguity, stale bindings, and rebind invalidation tested; no large-scale stress claim. |
+| Skill awareness | Verified in earlier fresh-session tests | Agent discovered skill and called MCP without Pigeon in prompt; see awareness proof files and agent integration. |
+| Installation/upgrade | Local integration + clean package | Owned skill references and awareness upgrade idempotently; customized files preserved. No fresh-Mac certification. |
+| Crash/idempotency | Local integration | Uncertain instructions and discussions are not replayed; pending request/session correlation and durable memory tested. |
+| Non-interference | Verified functionally, limited benchmark | Question replies took 6,600 and 4,380 ms while main continued. No matched baseline or statistical latency-overhead claim. |
+
+The model-driven fork probe reported a denied write and left no file, but did not
+produce a command syscall. The separate sandbox probe invokes the matching vendor
+binary's read-only sandbox helper against a disposable path: the OS returned
+“Operation not permitted” and the file remained absent. These are separate claims.
+
+Additional opt-in scripts:
+
+- `scripts/probe-fork.ts --run`: native inherited-context and restricted-fork probe.
+- `scripts/probe-sandbox.ts --run --codex-bin PATH`: deterministic vendor sandbox denial.
+- `scripts/live-fork-test.ts --run`: disposable main fixture for interactive Slack checks.
+- `scripts/verify-live-fork.ts`: reads exact fixture state and mapped test conversation; expects the recorded reset/control fixture files produced during the interactive experiment.
+- `scripts/request-live-approval.ts --run`: harmless native approval in the disposable live fixture; requires a separate explicit Slack control response.
+- `scripts/verify-awareness.ts --run --ask`: fresh agent asks a harmless choice, waits for a correlated test reply, then reports the choice through MCP. Only named communication tools are preauthorized for that invocation.
+
+Live Slack checks are interactive experiments, not twelve fully automated end-to-end
+tests. No physical Mac sleep, reboot, or Codex-daemon restart certification is claimed.

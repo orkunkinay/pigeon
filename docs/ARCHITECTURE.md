@@ -1,117 +1,75 @@
 # Architecture
 
-Pigeon is a companion to a runtime that already owns the agent. There is no
-second reasoning service. Slack input crosses a transport boundary into the same
-thread that the normal Codex UI is using.
+**Talk to the fork. Direct the main. Approve through the coordinator.**
 
 ```mermaid
 flowchart LR
-    Phone[Paired Slack user] <-->|Private DM and threads| Slack[Slack Socket Mode]
-    Slack <--> Ingress[Authenticated ingress]
-    Ingress --> DB[(Local SQLite inbox)]
-    DB --> Router[Session-aware routing]
-    Router --> Runtime[Codex adapter]
-    Runtime <-->|WebSocket over Unix socket| Daemon[Existing Codex shared daemon]
-    Daemon <--> Worker[Original thread and active turn]
-    UI[Normal Codex UI] <--> Daemon
-    Daemon --> Events[Notifications and native requests]
-    Events --> Outbox[(Durable outbox)]
+    Slack[Paired human · Slack DM] --> Ingress[Authenticated Socket Mode ingress]
+    Ingress --> Inbox[(Durable deduplicated inbox)]
+    Inbox --> Router[Intelligent router · exact project binding]
+    Router -->|STATUS| Observe[Read-only runtime observation]
+    Router -->|DISCUSS| Fork[Restricted conversational fork]
+    Observe --> Fork
+    Router -->|INSTRUCT / INTERRUPT| Main[Main session controller]
+    Router -->|RESUME · explicit only| Recovery[Saved session recovery]
+    Recovery --> Main
+    Router -->|Correlated response / buttons| Approval[Approval and human-action coordinator]
+    Main --> Original[Original Codex thread]
+    Original -->|Events| Observe
+    Original -->|Native requests| Approval
+    Original -->|Pigeon MCP · private local IPC| Approval
+    Fork --> Outbox[(Durable reply outbox)]
+    Observe --> Outbox
+    Approval --> Outbox
     Outbox --> Slack
 ```
 
-## Runtime contract
+## Discussion is not execution
 
-`CodexRpc` initializes one bidirectional WebSocket connection over the default
-local control socket under `CODEX_HOME`. The `codex app-server proxy` command is a
-**byte proxy**, not a JSONL adapter: the initial failed probe established that a
-WebSocket HTTP Upgrade is required on this socket. Pigeon uses `ws` directly and
-never listens on a public control port.
+`src/router.ts` handles explicit controls conservatively. Questions, hypotheticals, and otherwise unrecognized text go to discussion, never to main by default. `core/discussions.ts` uses existing Codex reasoning for nuanced answers and proposals. The model can recommend a bounded main instruction but cannot authorize or dispatch it. A short affirmative response requires a displayed proposal, the same main binding, and no pending native approval. Otherwise Pigeon clarifies. Explicit instructions carry only relevant, bounded discussion context into main.
 
-`CodexAdapter.sessions()` pages `thread/loaded/list`, then reads metadata. Internal
-subagents and threads no longer loaded are excluded. Historical `thread/list`
-results are deliberately not used as proof of a controllable worker.
+Routine status uses actual runtime state/test output with no model turn. Unknown status details join the discussion queue. Discussion jobs run independently, two at a time, so model latency does not block a stop or main instruction. The original turn receives no casual discussion user items.
 
-Joining uses `thread/resume` **on the same server** after a loaded check, with no
-permission, model, directory, or instruction overrides. `excludeTurns` avoids
-hydrating history while subscribing. A separate probe against a new private server
-was rejected by Codex’s active-writer lock; see `writer-lock-proof.json`.
+## Native forks and isolation
 
-Status reads metadata and only the latest turn page. No new model turn is created.
-Instructions inspect the active turn and call `turn/steer` with its required
-`expectedTurnId`. A turn transition makes steering fail; it is never silently
-retried as `turn/start`. Idle instructions use `turn/start` on that existing thread.
-Interruptions use the precise active turn ID. Permissions remain under Codex control.
+On verified daemon **0.170.0**, Pigeon uses ordinary `thread/fork`, `lastTurnId` at a completed boundary, `excludeTurns: true`, and an ephemeral independent identity. Prediction mode is unsuitable because it inherits tools and disallows configuration overrides. `deferGoalContinuation` is incompatible with ephemeral forks; Pigeon instead disables goals in the branch configuration.
 
-The relevant upstream protocol is [documented by OpenAI](https://learn.chatgpt.com/docs/app-server).
+A branch runs from a Pigeon-owned empty directory with read-only permissions, local-tool network access disabled, and approval policy `never`. Shell execution, MCP, apps, plugins, hooks, collaboration, code mode, and goal continuation are disabled. The returned sandbox and approval policy are checked before starting a conversational turn; the external-tool catalog must be empty. Client-side tool/approval requests from branches are rejected. Every conversational turn reapplies the read-only sandbox. A returned main-thread ID is rejected rather than reused as a fork.
 
-## The remaining atomic-attachment race
+The [native context probe](fork-isolation-probe.json), [real Slack fork test](live-fork-proof.json), and [kernel denial probe](sandbox-denial-proof.json) are distinct evidence. The last uses the matching vendor binary's `:read-only` profile to perform a real denied write; it does not pretend that a model refusal proves OS enforcement. Isolation remains version-gated. Unknown versions decline model discussion and retain deterministic status; there is no fallback to steering main.
 
-The public protocol has no atomic “subscribe only if already loaded” operation.
-A thread can unload between Pigeon’s loaded check and `thread/resume`. In that
-narrow race Codex may perform a cold resume. Pigeon does not bypass a lock, but it
-cannot prove worker continuity in this case. A successful join of a continuously
-loaded thread was demonstrated; a universal atomic guarantee is **not** claimed.
+If no completed history boundary is available, a separately restricted `thread/start` receives a controlled context snapshot. Diagnostics record `context-snapshot`, not `native-fork`. This fallback does not claim inherited original history and has less evidence than the live native-fork path. Tool-free branches cannot inspect arbitrary repository files; they must acknowledge missing context.
 
-This is a reason to treat the current integration as a preview. Once subscribed,
-Pigeon’s connection generally keeps the thread loaded. A daemon restart still
-creates a new runtime incarnation; restoring a matching thread ID after restart
-means continuity of the conversation, not persistence of an operating-system process.
-See the [upstream proposal](UPSTREAM.md).
+## Observation and conversational memory
 
-## Routing and human requests
+`core/observation.ts` combines read-only thread metadata, available turn history, and bounded native events. It records completed/running state, recent assistant messages, commands, observed output and file-change paths. Fresh metadata and historical event timestamps are separate. A completed boundary is retained while main starts its next turn. Missing history never becomes invented progress.
 
-Each Slack root message maps to one exact runtime thread. An established mapping
-wins; a stale mapping fails closed. Without a mapping, a single live session can
-be selected automatically. Multiple possibilities produce a project selector.
-Selection does not execute the original ambiguous message.
+Some history backends reject `thread/turns/list` or full-history reads with -32601. The adapter tries the supported full-history read, then uses explicitly limited event observations. It does not start a user turn to answer status. Reading saved metadata never establishes that a worker is live.
 
-Native requests are mapped separately from ordinary conversation. A one-time
-command decision is never inferred from text such as “yes.” Random approval controls
-are bound to the connection generation, native request ID, and Slack conversation.
-A native resolution invalidates Pigeon’s copy. Only a single, non-secret structured
-question can be answered in Slack; private fields and multi-question forms stay local.
+SQLite binds Slack conversation → main thread → discussion branch and stores up to eight bounded discussion exchanges per conversation/main. The last-exchange cache remains separately available for deterministic status referents. Rebinding a project clears conversational memory and supersedes pending requests for the former project. Native approval controls, watches and expected replies cannot drift into the new project.
 
-Agent output is subscribed to after the user selects the session. On reconnect,
-Pigeon catches up the latest agent message in the latest turn using a stable item ID. A completion
-watch stores the exact turn ID. It does not interpret a broad task objective or promise
-to recognize an arbitrary benchmark’s semantic completion.
+Branches are reused across follow-ups, rotated after 16 answers, retired after an hour idle, and limited to eight registered branches with two active discussion jobs. Useful bounded memory has no short timed cutoff. Ephemeral forks may disappear after disconnect/restart; Pigeon rebuilds from a safe main boundary plus stored discussion memory. Unanswered in-flight discussions become explicitly uncertain rather than being silently replayed. Empty owned workspaces are removed on retirement; uninstall removes Pigeon's own state.
 
-## Durability and failure semantics
+## Main controller and recovery
 
-The Socket Mode receiver’s synchronous ingress callback stores accepted messages
-before Bolt acknowledges their envelopes. Event IDs deduplicate retries. Instructions
-move through `queued → sending → done`; a crash in `sending` becomes `uncertain`,
-with a warning to the exact Slack thread. Potentially delivered instructions are
-never replayed automatically.
+`core/controller.ts` is the execution boundary. A branch cannot be an execution target. Loaded main turns use `turn/steer` with `expectedTurnId`; idle main conversations use `turn/start`. A steer race fails instead of falling through into a new turn. Interrupts target the actual active turn. A durable control ledger distinguishes acceptance, execution and native completion/failure/interruption; a completed turn is not independent proof that every requested operation succeeded.
 
-Queued instructions expire after five minutes. An offline stop is rejected rather
-than stored to interrupt a later task. Outbound messages are chunked durably, paced
-at one post per second, and retried with the SDK’s rate-limit handling plus backoff.
-An ambiguous Slack post acknowledgment may produce duplicate notifications; it cannot
-cause duplicate Codex execution through the inbox. Unsent and deduplication records
-are pruned after seven days; resolved approval records after their shorter expiry window.
+`core/recovery.ts` lists active and recent saved conversations, excluding internal subagents and Pigeon branches. Exact thread bindings dominate; ambiguous project matches require a selector. Saved discovery is metadata-only. Only an explicit resume request can load a saved conversation and request work. Native writer locks are respected. The resumed thread ID and canonical working directory must match before execution. Native saved permissions are restored without Pigeon overriding them; this was verified in the cold-resume test.
 
-## Local lifecycle
+Recovery tells the original conversation to inspect existing changes and partial results before continuing. It does not restore a killed process, replay an interrupted command, or start a replacement coding thread. Ordinary service reconnection does not deliberately resume saved tasks.
 
-LaunchAgent `dev.pigeon.companion` starts Pigeon at login. Installation copies the
-built package and production dependencies into an immutable directory under
-`~/.pigeon/runtimes/`, independent of a temporary npx cache or source checkout.
-The service uses the Node executable present during installation; reinstall the service
-if that Node installation is removed.
+The protocol still lacks an atomic live-only subscription. Background joining checks loaded state before `thread/resume`, but an unload can race that check. This remains experimental, not a strict no-cold-load guarantee. See [the upstream proposal](UPSTREAM.md). Pigeon never bypasses writer locks or patches Codex process memory.
 
-When the control socket is unavailable, Pigeon may invoke Codex’s idempotent
-`app-server daemon start`, at most once per 30 seconds. It never upgrades, restarts,
-stops, or enables remote control on Codex. A managed daemon package must already be
-available. Starting Pigeon before opening the CLI makes normal CLI reuse possible;
-independent control of clients that explicitly choose an embedded server remains unsupported.
-Agent-initiated MCP tools can return replies directly to those private runtimes; see
-[agent integration](AGENT-INTEGRATION.md).
+## Independent human intervention
 
-SQLite stores mappings, inbox/outbox records, native requests, and completion watches.
-An atomic local directory claim prevents duplicate Pigeon consumers. Tokens are
-retrieved from Keychain at startup. One lightweight Node service runs locally; there
-is no Docker stack or hosted component.
+`approvals.ts` handles native command approvals and supported structured input through the original runtime request handler. Tokens bind request ID, session, Slack conversation, connection generation, expiry and resolution state. Unsupported permission bundles, hidden/truncated commands, and file-change approvals stay local. Casual messages and discussion proposals cannot grant native permission. Restart invalidates old native controls; a fresh runtime request or local decision is needed if pending-request replay is unavailable.
 
-Future adapters should implement this observable/control distinction explicitly.
-The present modules are seams for extension, not a promise that every runtime can
-satisfy this contract.
+`agent/coordinator.ts` handles MCP questions and external human-action reports. Each request has its own reply thread and durable ID. Replies return through the original waiting tool call, including private runtimes. “Done” is a human report, not proof of authentication; the original agent must verify the provider state. Native and MCP requests have different resolution paths and are never interchangeable.
+
+## Local lifecycle and delivery
+
+One LaunchAgent runs the companion and Slack Socket Mode connection. MCP stdio clients have no Slack credentials or second connection; they call a mode-0600 Unix socket in Pigeon's private directory. Setup stages immutable code/dependencies, installs the global skill and supporting files, registers a stable MCP launcher, and updates only its owned global instruction paragraph. Repeated setup preserves user settings; uninstall preserves modified integration files for review.
+
+Slack events are authorized and stored before acknowledgment. Instructions are deduplicated and expire after five minutes if queued; offline stop requests are rejected. Crash-in-flight execution becomes uncertain and is not replayed. General notification posting remains at-least-once. Agent-initiated question-root creation disables automatic HTTP retries; a lost acknowledgment becomes uncertain. No distributed exactly-once guarantee is claimed.
+
+Fork reasoning uses ordinary existing Codex access and quota. No separate model API, cloud broker, tunnel, or paid integration service is introduced.

@@ -17,7 +17,7 @@ Pigeon: Passed that to Codex on AgentLane.
 ```
 
 Those counts and names must exist in observed output. If failure details are missing,
-Pigeon passes the question and the preceding Slack exchange to the original worker.
+Pigeon sends nuanced questions to the restricted conversational branch with fresh read-only observations and bounded discussion memory.
 It acknowledges delivery only after the runtime accepts it; it does not pretend to
 have answered or fixed the problem. Quotes and messages from Codex stay attributed.
 
@@ -75,12 +75,12 @@ all identity, expiry, complete-command display and one-time-decision checks.
 Status recognition and attention detection are deterministic and intentionally limited.
 The bridge does not invent milestones, count tests from an incomplete run, infer a
 cause from an exit code, or mistake an agent’s future plan for an executed action.
-Unknown nuance goes to the already-running worker using the existing control path.
+Unknown nuance goes to restricted discussion, never to main by default. Explicit execution requests alone use the main control path.
 
 ## What Pigeon remembers
 
-Pigeon stores **one bounded last question/reply per mapped Slack thread**, not an
-independent conversation history or a second model memory. It keeps up to 2,000
+Pigeon stores **one bounded last question/reply per mapped Slack thread** for status
+referents, plus up to eight bounded discussion exchanges separately from main history. It keeps up to 2,000
 characters of the question and 3,000 of the reply, with its timestamp and exact Codex
 session identity. That provides referents for “those failures” and similar follow-ups.
 
@@ -95,3 +95,8 @@ and its outcome, so a very fast response is not lost before the acceptance RPC r
 This buffer is capped at 100 replies and old completed-turn records are pruned after
 24 hours. It remains local inside Pigeon’s protected SQLite directory. See SECURITY.md
 for the broader retention and trust model.
+
+Conversational branches are reused, then rotated after 16 replies or retired after one
+hour idle. That releases runtime resources; it does not expire the bounded discussion
+memory. Two discussion jobs and eight registered branches are allowed at once. Fork
+reasoning uses normal Codex quota, and missing context is acknowledged rather than invented.

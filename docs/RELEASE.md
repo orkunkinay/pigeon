@@ -5,7 +5,7 @@ a claim that all Codex surfaces or every requested reliability scenario are supp
 
 Completed locally:
 
-- TypeScript build, 20 local tests, formatting, package installation checks.
+- TypeScript build, 67 local tests, formatting, package installation checks.
 - Live Slack continuity, active status/steer/interrupt, approval and structured-input tests.
 - Keychain-backed credentials and persistent macOS background service.
 - README, visual reconstruction, architecture, security, compatibility, research,
@@ -36,5 +36,6 @@ Before calling a future release production-ready:
 6. Review the security model independently and configure private vulnerability reporting.
 
 A maintainer can publish this as an explicitly scoped preview after review. Native
-screenshots/files, multi-question forms, and an optional MCP server remain future
-features, not hidden prerequisites for the working shared-daemon experience.
+screenshots/files and multi-question forms remain future features. MCP, the skill,
+version-gated discussion forks, and explicit saved recovery are implemented. Fork
+and recovery evidence is separate from the original live-only continuity tests.
