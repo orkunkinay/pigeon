@@ -15,16 +15,21 @@ test('real Unix WebSocket transport correlates interleaved responses and rejects
     ws.on('message', (raw) => {
       const m = JSON.parse(String(raw));
       if (m.method === 'initialize')
-        ws.send(JSON.stringify({ id: m.id, result: { userAgent: 'fixture' } }));
+        ws.send(JSON.stringify({ id: m.id, result: { userAgent: 'pigeon/0.177.4' } }));
       if (m.method === 'probe')
         setTimeout(() => ws.send(JSON.stringify({ id: m.id, result: m.params })), m.params.delay);
-      if (m.method === 'disconnect') ws.close();
+      if (m.method === 'thread/read' || m.method === 'disconnect') ws.close();
     }),
   );
   await new Promise<void>((r) => server.listen(sock, r));
   const rpc = new CodexRpc();
   try {
-    await rpc.connect(sock);
+    const connecting = rpc.connect(sock);
+    assert.equal(rpc.connected, false);
+    await connecting;
+    assert.equal(rpc.version, '0.177.4');
+    await assert.rejects(rpc.history('thread/read', { threadId: 'large' }), /disconnected/);
+    assert.equal(rpc.connected, true);
     const [a, b] = await Promise.all([
       rpc.call('probe', { name: 'a', delay: 15 }),
       rpc.call('probe', { name: 'b', delay: 1 }),
@@ -51,7 +56,7 @@ test('response boundary refuses malformed frames without consuming a pending req
     ws.on('message', (raw) => {
       const m = JSON.parse(String(raw));
       if (m.method === 'initialize')
-        ws.send(JSON.stringify({ id: m.id, result: { userAgent: 'fixture' } }));
+        ws.send(JSON.stringify({ id: m.id, result: { userAgent: 'pigeon/0.177.4' } }));
       if (m.method === 'initialized')
         ws.send(
           JSON.stringify({

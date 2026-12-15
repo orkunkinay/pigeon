@@ -13,7 +13,7 @@ export interface Session {
 export class CodexAdapter {
   eventSnapshot?: (id: string, metadata: any) => any;
   constructor(public rpc: CodexRpc) {}
-  async sessions(): Promise<Session[]> {
+  async loadedIds() {
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
@@ -21,6 +21,10 @@ export class CodexAdapter {
       ids.push(...page.data);
       cursor = page.nextCursor;
     } while (cursor);
+    return ids;
+  }
+  async sessions(): Promise<Session[]> {
+    const ids = await this.loadedIds();
     const sessions: Session[] = [];
     for (const id of ids) {
       try {
@@ -29,6 +33,8 @@ export class CodexAdapter {
           includeTurns: false,
         });
         if (
+          t.id !== id ||
+          t.parentThreadId ||
           typeof t.source === 'object' ||
           t.status.type === 'notLoaded' ||
           t.threadSource === 'pigeon-discussion'
@@ -44,7 +50,8 @@ export class CodexAdapter {
           source: t.source,
           threadSource: t.threadSource,
         });
-      } catch {
+      } catch (e: any) {
+        if (this.rpc.connected === false || typeof e.code !== 'number') throw e;
         /* a session can unload during discovery */
       }
     }
@@ -71,14 +78,16 @@ export class CodexAdapter {
         threadId: id,
         limit: 1,
         sortDirection: 'desc',
-        itemsView: 'full',
+        itemsView: 'summary',
       });
+      thread.observationLimited = true;
       thread.turns = page.data.slice().reverse();
     } catch (e: any) {
       if (e.code !== -32601) throw e;
       // Legacy history mode exposes turns through read, not the paginated endpoint.
       try {
-        return (await this.rpc.call('thread/read', { threadId: id, includeTurns: true })).thread;
+        return (await readHistory(this.rpc, 'thread/read', { threadId: id, includeTurns: true }))
+          .thread;
       } catch (readError: any) {
         if (readError.code !== -32601) throw readError;
         return (
@@ -131,4 +140,12 @@ export class CodexAdapter {
     await this.rpc.call('turn/interrupt', { threadId: id, turnId: active.id });
     return { turnId: active.id };
   }
+}
+
+export function readHistory(
+  rpc: CodexRpc,
+  method: 'thread/read' | 'thread/turns/list',
+  params: unknown,
+) {
+  return rpc.history ? rpc.history(method, params) : rpc.call(method, params);
 }

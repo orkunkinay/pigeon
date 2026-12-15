@@ -23,6 +23,19 @@ export class RpcError extends Error {
 export class CodexRpc extends EventEmitter {
   version?: string;
   private socket?: WebSocket;
+  private ready = false;
+  private path?: string;
+  // Large command output must never tear down the socket owning native requests.
+  async history(method: 'thread/turns/list' | 'thread/read', params: unknown) {
+    if (!this.connected || !this.path) throw Error('Codex is disconnected');
+    const reader = new CodexRpc();
+    try {
+      await reader.connect(this.path);
+      return await reader.call(method, params);
+    } finally {
+      await reader.close();
+    }
+  }
   private nextId = 0;
   private nativeRequests = new Map<string, RpcMessage>();
   private pending = new Map<
@@ -30,7 +43,7 @@ export class CodexRpc extends EventEmitter {
     { resolve: (v: any) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }
   >();
   get connected() {
-    return this.socket?.readyState === WebSocket.OPEN;
+    return this.ready && this.socket?.readyState === WebSocket.OPEN;
   }
   async connect(
     socketPath = join(
@@ -44,6 +57,23 @@ export class CodexRpc extends EventEmitter {
       handshakeTimeout: 5000,
     });
     this.socket = ws;
+    this.path = socketPath;
+    let fault: string | undefined;
+    let alive = true;
+    ws.on('pong', () => {
+      alive = true;
+    });
+    const heartbeat = setInterval(() => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      if (!alive) {
+        fault = 'heartbeat_timeout';
+        ws.terminate();
+        return;
+      }
+      alive = false;
+      ws.ping();
+    }, 30000);
+    heartbeat.unref();
     ws.on('message', (raw) => {
       let message: RpcMessage;
       try {
@@ -73,8 +103,13 @@ export class CodexRpc extends EventEmitter {
         ? pending.reject(new RpcError(message.error.code, message.error.message))
         : pending.resolve(message.result);
     });
-    ws.on('error', () => {}); // connect rejects; close rejects all in-flight requests
-    ws.on('close', () => {
+    ws.on('error', (e: NodeJS.ErrnoException) => {
+      fault = e.code;
+    }); // connect rejects; close rejects all in-flight requests
+    ws.on('close', (code) => {
+      clearInterval(heartbeat);
+      this.ready = false;
+      this.version = undefined;
       if (this.socket === ws) this.socket = undefined;
       for (const p of this.pending.values()) {
         clearTimeout(p.timer);
@@ -82,19 +117,20 @@ export class CodexRpc extends EventEmitter {
       }
       this.pending.clear();
       this.nativeRequests.clear();
-      this.emit('disconnected');
+      this.emit('disconnected', { code, fault });
     });
     try {
       await new Promise<void>((resolve, reject) => {
         ws.once('open', resolve);
         ws.once('error', reject);
       });
-      const info = await this.call('initialize', {
+      const info = await this.request('initialize', {
         clientInfo: { name: 'pigeon', version: '0.1.0' },
         capabilities: { experimentalApi: true, requiredHumanApproval: true },
       });
-      this.send({ method: 'initialized' });
-      this.version = /codex[^/]*\/([\d.]+)/.exec(info.userAgent || '')?.[1];
+      ws.send(JSON.stringify({ method: 'initialized' }));
+      this.ready = true;
+      this.version = /^(?:pigeon|codex[^/]*)\/([\d.]+)/.exec(info.userAgent || '')?.[1];
       return info;
     } catch (e) {
       ws.terminate();
@@ -103,6 +139,9 @@ export class CodexRpc extends EventEmitter {
   }
   call(method: string, params: unknown, timeout = 15000): Promise<any> {
     if (!this.connected) return Promise.reject(new Error('Codex is disconnected'));
+    return this.request(method, params, timeout);
+  }
+  private request(method: string, params: unknown, timeout = 15000): Promise<any> {
     const id = ++this.nextId;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -111,7 +150,7 @@ export class CodexRpc extends EventEmitter {
       }, timeout);
       this.pending.set(id, { resolve, reject, timer });
       try {
-        this.send({ id, method, params });
+        this.socket!.send(JSON.stringify({ id, method, params }));
       } catch (e) {
         clearTimeout(timer);
         this.pending.delete(id);

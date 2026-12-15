@@ -1,3 +1,4 @@
+import { readHistory } from '../runtimes/codex/adapter.js';
 import { internalPurpose } from './session-visibility.js';
 import { basename } from 'node:path';
 import { stat, realpath } from 'node:fs/promises';
@@ -83,7 +84,14 @@ export class SessionRecovery {
       });
       const purpose = internalPurpose(t);
       if (purpose) this.store.conversations.internal(t.id, purpose, t.parentThreadId);
-      if (t.parentThreadId || purpose || this.store.conversations.isInternal(t.id)) return;
+      if (
+        t.id !== id ||
+        typeof t.source === 'object' ||
+        t.parentThreadId ||
+        purpose ||
+        this.store.conversations.isInternal(t.id)
+      )
+        return;
       return {
         id: t.id,
         project: basename(t.cwd),
@@ -93,7 +101,8 @@ export class SessionRecovery {
         source: t.source,
         updatedAt: t.updatedAt,
       };
-    } catch {
+    } catch (e: any) {
+      if (this.adapter.rpc.connected === false || typeof e.code !== 'number') throw e;
       return;
     }
   }
@@ -120,7 +129,7 @@ export class SessionRecovery {
     let thread = metadata;
     let historyLimited = false;
     try {
-      const page = await this.adapter.rpc.call('thread/turns/list', {
+      const page = await readHistory(this.adapter.rpc, 'thread/turns/list', {
         threadId: session.id,
         limit: 3,
         sortDirection: 'desc',
@@ -131,7 +140,10 @@ export class SessionRecovery {
       if (e.code !== -32601) throw e;
       try {
         thread = (
-          await this.adapter.rpc.call('thread/read', { threadId: session.id, includeTurns: true })
+          await readHistory(this.adapter.rpc, 'thread/read', {
+            threadId: session.id,
+            includeTurns: true,
+          })
         ).thread;
       } catch (e: any) {
         if (e.code !== -32601) throw e;

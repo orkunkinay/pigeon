@@ -50,3 +50,36 @@ test('starts a turn in the existing idle thread', async () => {
   assert.equal((await adapter.deliver('original', 'continue', 'e')).mode, 'started');
   assert.equal(calls.find((c) => c.method === 'turn/start').params.threadId, 'original');
 });
+
+test('routing reads turn summaries so a large tool result cannot break the control connection', async () => {
+  const { adapter, calls } = fixture();
+  await adapter.deliver('original', 'hello', 'e');
+  assert.equal(calls.find((c) => c.method === 'thread/turns/list').params.itemsView, 'summary');
+});
+test('discovery rejects mismatched identities and propagates a transport loss', async () => {
+  let connected = true;
+  const rpc = {
+    get connected() {
+      return connected;
+    },
+    async call(method: string, p: any) {
+      if (method === 'thread/loaded/list') return { data: ['idle', 'busy', 'wrong'] };
+      if (!connected) throw Error('lost socket');
+      return {
+        thread: {
+          id: p.threadId === 'wrong' ? 'other' : p.threadId,
+          cwd: '/project',
+          source: 'cli',
+          status: { type: p.threadId === 'busy' ? 'active' : 'idle' },
+        },
+      };
+    },
+  };
+  const adapter = new CodexAdapter(rpc as any);
+  assert.deepEqual(
+    (await adapter.sessions()).map((s) => s.status),
+    ['idle', 'active'],
+  );
+  connected = false;
+  await assert.rejects(adapter.sessions(), /lost socket/);
+});
