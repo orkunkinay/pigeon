@@ -106,7 +106,13 @@ function setup(output = 'Tests: 2 failed, 18 passed, 20 total') {
     },
   };
   const route = (id: string, text: string) =>
-    (SlackBridge.prototype as any).route.call(context, { id, channel: 'D', root: 'root', text });
+    (SlackBridge.prototype as any).route.call(context, {
+      id,
+      channel: 'D',
+      root: 'root',
+      text,
+      target: store.binding('D', 'root') ?? null,
+    });
   return { store, delivered, adapter, route, discussions, goal, nativeCalls, context };
 }
 test('status followed by unknown failure details queues discussion and never delivers to main', async () => {

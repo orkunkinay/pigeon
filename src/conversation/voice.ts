@@ -112,7 +112,7 @@ const en = {
   offlineStop:
     'Codex is disconnected, so I couldn’t send the stop request. I haven’t queued it for later.',
   queued:
-    'Codex is disconnected. I’ll hold your message for up to five minutes for this thread’s session.',
+    'Pigeon can’t reach Codex. Your message is queued for up to five minutes. Check that Codex is running.',
   expired: 'That queued message expired without being sent. Send it again if it’s still relevant.',
   recovered:
     'Pigeon restarted during delivery. Your message may have reached Codex; check before resending. I won’t replay it.',
@@ -213,7 +213,7 @@ const es: Record<Phrase, string> = {
   offlineStop:
     'Codex está desconectado y no he podido enviar la petición de parar. No la he dejado en cola.',
   queued:
-    'Codex está desconectado. Guardaré tu mensaje hasta cinco minutos para la sesión de este hilo.',
+    'Pigeon no puede contactar con Codex. Guardaré tu mensaje hasta cinco minutos. Comprueba que Codex esté abierto.',
   expired:
     'El mensaje en cola ha caducado sin enviarse. Envíalo de nuevo si sigue siendo relevante.',
   recovered:
@@ -313,7 +313,8 @@ const tr: Record<Phrase, string> = {
     'Mesajın ulaştığını doğrulayamadım. Yeniden göndermeden önce Codex’i kontrol et; otomatik olarak tekrar göndermeyeceğim.',
   offlineStop:
     'Codex çevrimdışı, durdurma isteğini gönderemedim. Daha sonra çalıştırılmak üzere sıraya da almadım.',
-  queued: 'Codex çevrimdışı. Mesajını bu başlığın oturumu için en fazla beş dakika bekleteceğim.',
+  queued:
+    'Pigeon Codex’e ulaşamıyor. Mesajını en fazla beş dakika bekleteceğim. Codex’in açık olduğunu kontrol et.',
   expired:
     'Sıradaki mesaj gönderilmeden zaman aşımına uğradı. Hâlâ geçerliyse yeniden gönderebilirsin.',
   recovered:

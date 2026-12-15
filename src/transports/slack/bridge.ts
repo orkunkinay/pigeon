@@ -25,6 +25,7 @@ import { serveAgentCalls } from '../../agent/ipc.js';
 const { App, SocketModeReceiver } = bolt;
 export { authorized } from './ingress.js';
 import { authorized, SlackIngress } from './ingress.js';
+class DiscoveryFailure extends Error {}
 export class SlackBridge {
   readonly app: InstanceType<typeof App>;
   readonly receiver: InstanceType<typeof SocketModeReceiver>;
@@ -217,17 +218,18 @@ export class SlackBridge {
     this.rpc.on('notification', (m) => {
       if (m.method === 'serverRequest/resolved')
         this.approvals.resolved(m.params?.requestId, m.params?.threadId);
+      if (m.method === 'thread/closed') this.subscribed.delete(m.params?.threadId);
       this.schedule(() => this.notification(m));
     });
     this.rpc.on('request', (m) => {
       if (!this.discussions.handle(m)) this.approvals.receive(m);
     });
-    this.rpc.on('disconnected', () => {
+    this.rpc.on('disconnected', (details) => {
       this.subscribed.clear();
       this.approvals.disconnect();
       this.recovery.operations.disconnected();
       this.discussions.disconnect();
-      log('codex_disconnected');
+      log('codex_disconnected', details);
     });
   }
   private schedule(fn: () => Promise<void>) {
@@ -319,7 +321,9 @@ export class SlackBridge {
     await this.app.stop();
   }
   private async choose(channel: string, root: string, stoppedOnly = false, project?: string) {
-    const all = await this.recovery.sessions();
+    const all = await this.recovery.sessions().catch(() => {
+      throw new DiscoveryFailure();
+    });
     this.selectors.create(
       channel,
       root,
@@ -414,6 +418,14 @@ export class SlackBridge {
       return;
     }
     const bound = this.store.binding(channel, root);
+    const checkBinding = () => {
+      if ((this.store.binding(channel, root) ?? null) !== row.target)
+        throw new RecoveryError(
+          'STALE',
+          'This thread changed sessions. Nothing was sent. Check the session and send again.',
+        );
+    };
+    checkBinding();
     if (!bound && !['discuss', 'status', 'sessions'].includes(intent)) {
       const source = this.store.db
         .prepare("SELECT ts FROM conversation_events WHERE id=? AND source='human'")
@@ -428,10 +440,17 @@ export class SlackBridge {
       /^(?:please\s+)?(?:switch|connect|change)(?:\s+(?:me|this thread|session|project))*\s+to\s+/i.test(
         text.trim(),
       );
-    const sessions = !bound || switching ? await this.recovery.sessions() : [];
+    const sessions =
+      !bound || switching
+        ? await this.recovery.sessions().catch(() => {
+            throw new DiscoveryFailure();
+          })
+        : [];
     let session =
       bound && !switching
-        ? await this.recovery.bound(bound)
+        ? await this.recovery.bound(bound).catch(() => {
+            throw new DiscoveryFailure();
+          })
         : this.recovery.select(
             sessions,
             text.replace(/^(?:please\s+)?(?:switch|connect|change).*?\bto\s+/i, ''),
@@ -474,8 +493,12 @@ export class SlackBridge {
         }
       }
     }
+    checkBinding();
     this.store.bind(channel, root, session.id);
+    row.target = session.id;
+    this.store.db.prepare('UPDATE inbox SET target=? WHERE id=?').run(session.id, id);
     await this.hydrate(channel, root, session.id);
+    checkBinding();
     if (session.status === 'saved' && intent === 'status') {
       this.store.post(
         `saved-status:${id}`,
@@ -677,6 +700,68 @@ export class SlackBridge {
     if (turnId && !delivery.mode?.startsWith('already-'))
       await this.notifications.expectReply(session.id, turnId, channel, root, text);
   }
+  private async restoreSubscriptions() {
+    const loaded = new Set(await this.adapter.loadedIds());
+    for (const id of this.subscribed) if (!loaded.has(id)) this.subscribed.delete(id);
+    for (const { session } of this.store.db
+      .prepare('SELECT DISTINCT session FROM bindings')
+      .all() as any[]) {
+      if (!this.rpc.connected) break;
+      if (!loaded.has(session) || this.subscribed.has(session)) continue;
+      try {
+        await this.adapter.attach(session);
+        this.subscribed.add(session);
+        const snapshot = await this.adapter.snapshot(session);
+        await this.notifications.recover(session, snapshot);
+      } catch {
+        failure('subscription_restore');
+      }
+    }
+  }
+  private async drainInbox() {
+    for (const row of this.store.queued()) {
+      const { id, channel, root, text } = row;
+      if (row.created <= Date.now() - 300000) {
+        this.store.expireQueued();
+        continue;
+      }
+      const local = this.store.db
+        .prepare('SELECT 1 FROM human_roots WHERE channel=? AND root=?')
+        .get(channel, root);
+      if (!this.rpc.connected && !local) {
+        if (classify(text) === 'interrupt') {
+          this.store.state(id, 'failed');
+          this.store.post('offline-stop:' + id, channel, root, this.voice.say('offlineStop'));
+        } else this.store.post('queued:' + id, channel, root, this.voice.say('queued'));
+        continue;
+      }
+
+      this.store.state(id, 'sending');
+      try {
+        await this.route(row);
+        this.store.discardQueueNotice(id);
+        this.store.db
+          .prepare("UPDATE inbox SET status='done',text=NULL WHERE id=? AND status='sending'")
+          .run(id);
+      } catch (e) {
+        if (!(e instanceof DiscoveryFailure)) this.store.discardQueueNotice(id);
+        if (e instanceof RecoveryError && e.code !== 'UNCERTAIN') {
+          this.store.state(id, 'failed');
+          this.store.post('recovery-error:' + id, channel, root, e.message);
+          continue;
+        }
+        if (e instanceof DiscoveryFailure) {
+          this.store.state(id, 'queued');
+          this.store.post('queued:' + id, channel, root, this.voice.say('queued'));
+          failure('session_discovery');
+          continue;
+        }
+        this.store.state(id, 'uncertain');
+        this.store.post('error:' + id, channel, root, this.voice.say('uncertain'));
+        failure('delivery');
+      }
+    }
+  }
   private async tick() {
     if (this.busy || !this.running) return;
     this.busy = true;
@@ -704,6 +789,7 @@ export class SlackBridge {
         }
       }
       this.store.expireQueued();
+      if (this.config.userId) await this.drainInbox();
       if (Date.now() >= this.nextHistoryAt) {
         const pending = this.store.db
           .prepare(
@@ -714,39 +800,7 @@ export class SlackBridge {
       }
       await this.discussions.tick();
       if (this.rpc.connected && this.config.userId) {
-        // Restore subscriptions only to exact currently loaded identities.
-        for (const { session } of this.store.db
-          .prepare('SELECT DISTINCT session FROM bindings')
-          .all() as any[]) {
-          if (!this.subscribed.has(session)) {
-            try {
-              await this.adapter.attach(session);
-              this.subscribed.add(session);
-              const snapshot = await this.adapter.snapshot(session);
-              await this.notifications.recover(session, snapshot);
-            } catch {}
-          }
-        }
-        for (const row of this.store.queued()) {
-          this.store.state(row.id, 'sending');
-          try {
-            await this.route(row);
-            if (
-              (this.store.db.prepare('SELECT status FROM inbox WHERE id=?').get(row.id) as any)
-                ?.status === 'sending'
-            )
-              this.store.state(row.id, 'done');
-          } catch (e) {
-            if (e instanceof RecoveryError && e.code !== 'UNCERTAIN') {
-              this.store.state(row.id, 'done');
-              this.store.post(`recovery-error:${row.id}`, row.channel, row.root, e.message);
-              continue;
-            }
-            this.store.state(row.id, 'uncertain');
-            this.store.post(`error:${row.id}`, row.channel, row.root, this.voice.say('uncertain'));
-            failure('delivery');
-          }
-        }
+        await this.restoreSubscriptions().catch(() => failure('subscription_refresh'));
       }
       this.approvals.expire();
       await this.approvals.reconcile();

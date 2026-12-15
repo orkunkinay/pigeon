@@ -71,18 +71,11 @@ export class SlackIngress {
       ts: event.ts,
       created: Math.round(Number(event.ts) * 1000) || Date.now(),
     });
-    const inserted = this.store.enqueue(
+    this.store.enqueue(
       body.event_id || event.client_msg_id || `${event.channel}:${event.ts}`,
       event.channel,
       event.thread_ts || event.ts,
       event.text,
     );
-    if (inserted && !this.connected())
-      this.store.post(
-        `queued:${eventId}`,
-        event.channel,
-        event.thread_ts || event.ts,
-        this.voice().say('queued'),
-      );
   }
 }

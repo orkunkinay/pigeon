@@ -103,9 +103,9 @@ export class Selectors {
       this.store.bind(row.channel, row.root, session);
       this.store.db
         .prepare(
-          "UPDATE inbox SET status='queued' WHERE channel=? AND root=? AND status='awaiting_selection' AND created>?",
+          "UPDATE inbox SET status='queued',target=? WHERE channel=? AND root=? AND status='awaiting_selection' AND created>?",
         )
-        .run(row.channel, row.root, Date.now() - 300000);
+        .run(session, row.channel, row.root, Date.now() - 300000);
       this.store.db.exec('COMMIT');
     } catch (e) {
       this.store.db.exec('ROLLBACK');

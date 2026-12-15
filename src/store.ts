@@ -25,6 +25,12 @@ export class Store {
    CREATE TABLE IF NOT EXISTS progress_notifications(session TEXT PRIMARY KEY, updated INTEGER);
    CREATE TABLE IF NOT EXISTS watches(session TEXT PRIMARY KEY, channel TEXT, root TEXT, turn TEXT);
   `);
+    if (
+      !(this.db.prepare('PRAGMA table_info(inbox)').all() as any[]).some((c) => c.name === 'target')
+    ) {
+      this.db.exec(`ALTER TABLE inbox ADD COLUMN target TEXT;
+      UPDATE inbox SET target=(SELECT session FROM bindings WHERE bindings.channel=inbox.channel AND bindings.root=inbox.root) WHERE status='queued'`);
+    }
     this.conversations = new Conversations(this.db);
     if (
       !(this.db.prepare('PRAGMA table_info(watches)').all() as any[]).some((c) => c.name === 'turn')
@@ -152,8 +158,8 @@ export class Store {
   enqueue(id: string, channel: string, root: string, text: string) {
     return (
       this.db
-        .prepare("INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,'queued',?)")
-        .run(id, channel, root, text, Date.now()).changes > 0
+        .prepare("INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,'queued',?,?)")
+        .run(id, channel, root, text, Date.now(), this.binding(channel, root) ?? null).changes > 0
     );
   }
   queued(): any[] {
@@ -164,7 +170,7 @@ export class Store {
   state(id: string, status: string) {
     this.db
       .prepare(
-        "UPDATE inbox SET status=?,text=CASE WHEN ? IN ('done','uncertain','expired') THEN NULL ELSE text END WHERE id=?",
+        "UPDATE inbox SET status=?,text=CASE WHEN ? IN ('done','uncertain','expired','failed') THEN NULL ELSE text END WHERE id=?",
       )
       .run(status, status, id);
   }
@@ -207,6 +213,7 @@ export class Store {
       )
       .all(Date.now() - 300000) as any[];
     for (const row of rows) {
+      this.discardQueueNotice(row.id);
       this.state(row.id, 'expired');
       this.post(`expired:${row.id}`, row.channel, row.root, this.voice().say('expired'));
     }
@@ -220,6 +227,10 @@ export class Store {
   sent(id: string, ts?: string) {
     this.conversations.delivered(id, ts);
     this.db.prepare('UPDATE outbox SET sent=1,text=NULL,blocks=NULL WHERE id=?').run(id);
+  }
+  discardQueueNotice(id: string) {
+    const key = 'queued:' + id;
+    if (this.db.prepare('SELECT 1 FROM outbox WHERE id=? AND sent=0').get(key)) this.discard(key);
   }
   discard(id: string) {
     this.db.prepare("UPDATE conversation_events SET state='cancelled' WHERE id=?").run(id);
