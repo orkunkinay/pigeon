@@ -8,7 +8,15 @@ export class Selectors {
       .exec(`CREATE TABLE IF NOT EXISTS selectors(id TEXT PRIMARY KEY,channel TEXT,root TEXT,options TEXT,status TEXT,ts TEXT,created INTEGER);
  CREATE TABLE IF NOT EXISTS message_edits(id TEXT PRIMARY KEY,channel TEXT,ts TEXT,text TEXT,sent INTEGER DEFAULT 0);`);
   }
-  create(channel: string, root: string, sessions: Session[], heading: string, project?: string) {
+  create(
+    channel: string,
+    root: string,
+    sessions: Session[],
+    heading: string,
+    project?: string,
+    offset = 0,
+    stoppedOnly = false,
+  ) {
     for (const old of this.store.db
       .prepare(
         "SELECT * FROM selectors WHERE channel=? AND root=? AND status IN ('open','resolving')",
@@ -30,19 +38,23 @@ export class Selectors {
     }
     const options: any[] = [];
     for (const group of groups.values()) {
-      const active = group.filter((s) => s.status !== 'saved');
-      const relevant = active.length ? active : group;
+      const counts = new Map<string, number>();
+      for (const s of group) counts.set(s.status, (counts.get(s.status) ?? 0) + 1);
+      const relevant = group;
       if (!project && relevant.length > 1)
         options.push({
           project: group[0].cwd,
-          label: `${group[0].project} — ${relevant.length} ${active.length ? 'loaded' : 'saved'} sessions`,
+          stoppedOnly,
+          label: `${group[0].project} — ${[...counts].map(([status, n]) => n + ' ' + status).join(', ')}`,
         });
       else
         for (const s of relevant)
           options.push({ session: s.id, label: `${s.project} — ${s.name} (${s.status})` });
     }
-    const visible = options.slice(0, 20),
+    const visible = options.slice(offset, offset + 20),
       id = randomUUID();
+    if (options.length > offset + 20)
+      visible.push({ offset: offset + 20, project, stoppedOnly, label: 'More results' });
     this.store.db
       .prepare("INSERT INTO selectors VALUES(?,?,?,?,'open',NULL,?)")
       .run(id, channel, root, JSON.stringify(visible), Date.now());
@@ -53,7 +65,10 @@ export class Selectors {
         text: { type: 'plain_text', text: o.label.slice(0, 1200) },
         accessory: {
           type: 'button',
-          text: { type: 'plain_text', text: o.project ? 'Show sessions' : 'Connect' },
+          text: {
+            type: 'plain_text',
+            text: o.offset ? 'Next page' : o.project ? 'Show sessions' : 'Connect',
+          },
           action_id: 'session_select',
           value: `${id}:${i}`,
         },

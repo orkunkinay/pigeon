@@ -170,3 +170,22 @@ test('reconnect delivers only once and never retries an uncertain dispatch', asy
     store.close();
   }
 });
+test('project selection exposes both loaded and saved sessions beyond the first page', () => {
+  const { store, bridge } = fixture();
+  const sessions = Array.from({ length: 21 }, (_, i) => ({
+    id: String(i),
+    project: 'app',
+    name: 'task',
+    cwd: '/app',
+    status: i ? 'saved' : 'idle',
+  }));
+  const selectors = bridge.selectors;
+  const id = selectors.create('D', 'root', sessions, 'choose');
+  const group = selectors.resolve(id + ':0', 'D', 'root').option;
+  assert.match(group.label, /1 idle, 20 saved/);
+  const first = selectors.create('D', 'root', sessions, 'choose', group.project);
+  const more = selectors.resolve(first + ':20', 'D', 'root').option;
+  const last = selectors.create('D', 'root', sessions, 'choose', more.project, more.offset);
+  assert.equal(selectors.resolve(last + ':0', 'D', 'root').option.session, '20');
+  store.close();
+});

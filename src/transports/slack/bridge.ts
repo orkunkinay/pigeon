@@ -171,9 +171,15 @@ export class SlackBridge {
       if (!root) return;
       try {
         const { row, option } = this.selectors.resolve(action.value, body.channel.id, root);
-        if (option.project) {
+        if (option.project || option.offset) {
           this.selectors.finish(row.id, 'Choose a session in the next message.');
-          await this.choose(body.channel.id, root, false, option.project);
+          await this.choose(
+            body.channel.id,
+            root,
+            option.stoppedOnly,
+            option.project,
+            option.offset,
+          );
           return;
         }
         const selected = (await this.recovery.sessions()).find((s) => s.id === option.session);
@@ -320,16 +326,25 @@ export class SlackBridge {
     await this.rpc.close();
     await this.app.stop();
   }
-  private async choose(channel: string, root: string, stoppedOnly = false, project?: string) {
+  private async choose(
+    channel: string,
+    root: string,
+    stoppedOnly = false,
+    project?: string,
+    offset = 0,
+  ) {
     const all = await this.recovery.sessions().catch(() => {
       throw new DiscoveryFailure();
     });
+    const sessions = stoppedOnly ? all.filter((s) => s.status !== 'active') : all;
     this.selectors.create(
       channel,
       root,
-      stoppedOnly ? all.filter((s) => s.status !== 'active') : all,
-      this.voice.say(all.length ? 'choose' : 'noSessions'),
+      sessions,
+      this.voice.say(sessions.length ? 'choose' : 'noSessions'),
       project,
+      offset,
+      stoppedOnly,
     );
   }
   private async hydrate(channel: string, root: string, session: string) {
