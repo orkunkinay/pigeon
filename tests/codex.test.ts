@@ -63,10 +63,11 @@ test('discovery rejects mismatched identities and propagates a transport loss', 
       return connected;
     },
     async call(method: string, p: any) {
-      if (method === 'thread/loaded/list') return { data: ['idle', 'busy', 'wrong'] };
+      if (method === 'thread/loaded/list') return { data: ['idle', 'busy', 'wrong', 'temporary'] };
       if (!connected) throw Error('lost socket');
       return {
         thread: {
+          ephemeral: p.threadId === 'temporary',
           id: p.threadId === 'wrong' ? 'other' : p.threadId,
           cwd: '/project',
           source: 'cli',
