@@ -34,6 +34,7 @@ export class CodexAdapter {
         });
         if (
           t.id !== id ||
+          t.ephemeral ||
           t.parentThreadId ||
           typeof t.source === 'object' ||
           t.status.type === 'notLoaded' ||

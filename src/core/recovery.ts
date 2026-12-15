@@ -86,6 +86,7 @@ export class SessionRecovery {
       if (purpose) this.store.conversations.internal(t.id, purpose, t.parentThreadId);
       if (
         t.id !== id ||
+        t.ephemeral ||
         typeof t.source === 'object' ||
         t.parentThreadId ||
         purpose ||
