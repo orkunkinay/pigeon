@@ -189,3 +189,32 @@ test('project selection exposes both loaded and saved sessions beyond the first 
   assert.equal(selectors.resolve(last + ':0', 'D', 'root').option.session, '20');
   store.close();
 });
+
+test('an expired offline message produces only the expiration notice and no later dispatch', async () => {
+  const { store, event, drain, online } = fixture();
+  event('Please implement caching');
+  await drain();
+  store.db.exec('UPDATE inbox SET created=1');
+  online();
+  await drain();
+  assert.deepEqual(
+    store.outgoing().map((r) => r.id),
+    ['expired:e'],
+  );
+  assert.equal(store.db.prepare('SELECT text FROM inbox').get()?.text, null);
+  store.close();
+});
+test('a binding changed during discovery cannot be overwritten by the original route', async () => {
+  const { store, bridge, event, drain, online } = fixture();
+  store.bind('D', 'root', 'original');
+  bridge.recovery.bound = async () => {
+    store.bind('D', 'root', 'other');
+    return { id: 'original', status: 'idle' };
+  };
+  online();
+  event('Please implement caching');
+  await drain();
+  assert.equal(store.binding('D', 'root'), 'other');
+  assert.equal(store.db.prepare('SELECT status FROM inbox').get()?.status, 'failed');
+  store.close();
+});

@@ -67,3 +67,20 @@ test('pairing requires the unpredictable local phrase in the correct workspace',
   assert.equal(store.queued().length, 0);
   store.close();
 });
+
+test('redelivery of a refused offline stop after reconnection never interrupts a later turn', () => {
+  const store = new Store(':memory:');
+  let connected = false;
+  const ingress = new SlackIngress(
+    { teamId: 'T1', userId: 'U1', codexBin: 'codex' },
+    store,
+    () => connected,
+  );
+  const stop = { ...event, event: { ...event.event, text: 'stop' } };
+  ingress.receive(stop);
+  connected = true;
+  ingress.receive(stop);
+  assert.equal(store.queued().length, 0);
+  assert.equal(store.outgoing().length, 1);
+  store.close();
+});

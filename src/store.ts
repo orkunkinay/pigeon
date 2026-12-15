@@ -166,7 +166,24 @@ export class Store {
         .run(id, channel, root, text, Date.now(), this.binding(channel, root) ?? null).changes > 0
     );
   }
-  queued(): any[] {
+  isHumanRoot(channel: string, root: string) {
+    return (
+      !!this.db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='human_roots'")
+        .get() &&
+      !!this.db.prepare('SELECT 1 FROM human_roots WHERE channel=? AND root=?').get(channel, root)
+    );
+  }
+  queued(offline = false): any[] {
+    if (offline)
+      return this.db
+        .prepare(
+          `SELECT i.* FROM inbox i WHERE i.status='queued' AND
+      (EXISTS(SELECT 1 FROM human_roots h WHERE h.channel=i.channel AND h.root=i.root)
+      OR NOT EXISTS(SELECT 1 FROM outbox o WHERE o.id='queued:'||i.id))
+      ORDER BY i.created,i.rowid LIMIT 25`,
+        )
+        .all();
     return this.db
       .prepare("SELECT * FROM inbox WHERE status='queued' ORDER BY created,rowid LIMIT 25")
       .all();

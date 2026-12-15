@@ -52,7 +52,21 @@ export class SlackIngress {
     }
     if (!authorized(this.config, body.team_id, event.user, event.channel)) return;
     const eventId = body.event_id || event.client_msg_id || `${event.channel}:${event.ts}`;
-    if (!this.connected() && classify(event.text) === 'interrupt') {
+    const root = event.thread_ts || event.ts;
+    if (
+      !this.connected() &&
+      classify(event.text) === 'interrupt' &&
+      !this.store.isHumanRoot(event.channel, root)
+    ) {
+      // Remember a refused stop too. Slack may redeliver it after reconnection.
+      if (
+        !this.store.db
+          .prepare(
+            "INSERT OR IGNORE INTO inbox(id,channel,root,status,created) VALUES(?,?,?,'failed',?)",
+          )
+          .run(eventId, event.channel, root, Date.now()).changes
+      )
+        return;
       this.store.post(
         `offline-stop:${eventId}`,
         event.channel,
@@ -71,11 +85,6 @@ export class SlackIngress {
       ts: event.ts,
       created: Math.round(Number(event.ts) * 1000) || Date.now(),
     });
-    this.store.enqueue(
-      body.event_id || event.client_msg_id || `${event.channel}:${event.ts}`,
-      event.channel,
-      event.thread_ts || event.ts,
-      event.text,
-    );
+    this.store.enqueue(eventId, event.channel, event.thread_ts || event.ts, event.text);
   }
 }

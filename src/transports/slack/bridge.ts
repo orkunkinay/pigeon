@@ -734,15 +734,13 @@ export class SlackBridge {
     }
   }
   private async drainInbox() {
-    for (const row of this.store.queued()) {
+    for (const row of this.store.queued(!this.rpc.connected)) {
       const { id, channel, root, text } = row;
       if (row.created <= Date.now() - 300000) {
         this.store.expireQueued();
         continue;
       }
-      const local = this.store.db
-        .prepare('SELECT 1 FROM human_roots WHERE channel=? AND root=?')
-        .get(channel, root);
+      const local = this.store.isHumanRoot(channel, root);
       if (!this.rpc.connected && !local) {
         if (classify(text) === 'interrupt') {
           this.store.state(id, 'failed');
@@ -763,6 +761,11 @@ export class SlackBridge {
         if (e instanceof RecoveryError && e.code !== 'UNCERTAIN') {
           this.store.state(id, 'failed');
           this.store.post('recovery-error:' + id, channel, root, e.message);
+          continue;
+        }
+        if (e instanceof DiscoveryFailure && classify(text) === 'interrupt') {
+          this.store.state(id, 'failed');
+          this.store.post('offline-stop:' + id, channel, root, this.voice.say('offlineStop'));
           continue;
         }
         if (e instanceof DiscoveryFailure) {
