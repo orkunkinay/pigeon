@@ -134,6 +134,15 @@ export class SessionRecovery {
         limit: 3,
         sortDirection: 'desc',
         itemsView: 'full',
+      }).catch((error) => {
+        if (error.code === -32601 || !this.adapter.rpc.connected) throw error;
+        historyLimited = true;
+        return this.adapter.rpc.call('thread/turns/list', {
+          threadId: session.id,
+          limit: 3,
+          sortDirection: 'desc',
+          itemsView: 'summary',
+        });
       });
       thread = { ...metadata, turns: page.data.slice().reverse() };
     } catch (e: any) {

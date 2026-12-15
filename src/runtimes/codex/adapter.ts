@@ -70,17 +70,23 @@ export class CodexAdapter {
     // No overrides: joining a live thread must preserve its permissions and instructions.
     return this.rpc.call('thread/resume', { threadId: id, excludeTurns: true });
   }
-  async snapshot(id: string, allowSaved = false) {
+  async snapshot(id: string, allowSaved = false, detailed = false) {
     if (!allowSaved) await this.assertLoaded(id);
     const { thread } = await this.rpc.call('thread/read', { threadId: id, includeTurns: false });
     try {
-      const page = await this.rpc.call('thread/turns/list', {
+      const params = {
         threadId: id,
         limit: 1,
         sortDirection: 'desc',
         itemsView: 'summary',
-      });
-      thread.observationLimited = true;
+      };
+      const full = detailed
+        ? await readHistory(this.rpc, 'thread/turns/list', { ...params, itemsView: 'full' }).catch(
+            () => undefined,
+          )
+        : undefined;
+      const page = full ?? (await this.rpc.call('thread/turns/list', params));
+      thread.observationLimited = !full;
       thread.turns = page.data.slice().reverse();
     } catch (e: any) {
       if (e.code !== -32601) throw e;

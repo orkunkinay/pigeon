@@ -61,7 +61,7 @@ export class Observation {
   }
   async snapshot(session: Session) {
     try {
-      return await this.adapter.snapshot(session.id, true);
+      return await this.adapter.snapshot(session.id, true, true);
     } catch {
       const { thread } = await this.adapter.rpc.call('thread/read', {
         threadId: session.id,

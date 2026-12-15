@@ -1,3 +1,4 @@
+import { readHistory } from './runtimes/codex/adapter.js';
 import { Voice } from './conversation/voice.js';
 import { validateNativeResponse } from './core/requests/validation.js';
 import { createHash, randomUUID } from 'node:crypto';
@@ -122,7 +123,7 @@ export class Approvals {
       )
       .all() as any[]) {
       try {
-        const { thread } = await this.rpc.call('thread/read', {
+        const { thread } = await readHistory(this.rpc, 'thread/read', {
           threadId: row.session,
           includeTurns: true,
         });
