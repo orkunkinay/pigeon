@@ -112,6 +112,9 @@ export class Store {
     )?.session;
   }
   targets(session: string): { channel: string; root: string }[] {
+    const human = this.db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='human_roots'")
+      .get();
     const native = this.db
       .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='native_roots'")
       .get();
@@ -119,6 +122,7 @@ export class Store {
       .prepare(
         `SELECT bindings.channel,bindings.root FROM bindings LEFT JOIN conversation_activity USING(channel,root) WHERE session=?
       ${native ? 'AND NOT EXISTS (SELECT 1 FROM native_roots n WHERE n.root=bindings.root AND n.channel=bindings.channel)' : ''}
+      ${human ? 'AND NOT EXISTS (SELECT 1 FROM human_roots h WHERE h.root=bindings.root AND h.channel=bindings.channel)' : ''}
       ORDER BY COALESCE(conversation_activity.updated,0) DESC,bindings.rowid DESC LIMIT 1`,
       )
       .all(session) as any;

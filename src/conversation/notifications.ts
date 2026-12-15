@@ -41,14 +41,18 @@ export class Notifications {
   async handle(m: RpcMessage) {
     const p = m.params;
     if (!p?.threadId) return;
-    const target = this.store.targets(p.threadId)[0];
-    if (!target) return;
+
     const turn = p.turnId || p.turn?.id;
     if (!turn) return;
     const voice = this.voice();
     const pending = this.store.db
       .prepare('SELECT * FROM awaited_replies WHERE session=? AND turn=?')
       .get(p.threadId, turn) as any;
+    const watch = this.store.db
+      .prepare('SELECT * FROM watches WHERE session=? AND turn=?')
+      .get(p.threadId, turn) as any;
+    const target = pending ?? watch ?? this.store.targets(p.threadId)[0];
+    if (!target || this.store.binding(target.channel, target.root) !== p.threadId) return;
     if (m.method === 'item/completed' && p.item?.type === 'agentMessage' && p.item.text) {
       const item = p.item;
       this.store.db
@@ -69,6 +73,7 @@ export class Notifications {
       const directReply = pending && !pending.answered && item.phase !== 'final_answer';
       if (directReply || attention || progress) {
         const project = await this.project(p.threadId);
+        if (this.store.binding(target.channel, target.root) !== p.threadId) return;
         this.store.post(
           `agent:${p.threadId}:${item.id}`,
           target.channel,
@@ -103,15 +108,14 @@ export class Notifications {
         p.turn.error?.message?.slice(0, 2500) || null,
         Date.now(),
       );
-    const watch = this.store.db
-      .prepare('SELECT * FROM watches WHERE session=? AND turn=?')
-      .get(p.threadId, turn) as any;
+
     const last = this.store.db
       .prepare('SELECT * FROM turn_messages WHERE session=? AND turn=?')
       .get(p.threadId, turn) as any;
     const status = p.turn.status;
     if (!['completed', 'failed', 'interrupted'].includes(status)) return;
     const project = await this.project(p.threadId);
+    if (this.store.binding(target.channel, target.root) !== p.threadId) return;
     if (status === 'failed' || status === 'interrupted') {
       // A failed or interrupted turn is never presented as completed work.
       this.store.post(
@@ -155,6 +159,22 @@ export class Notifications {
   async recover(session: string, snapshot: any) {
     const turn = snapshot.turns?.at(-1);
     if (!turn) return;
+    // A newly selected session may have finished long before this Slack conversation.
+    if (
+      turn.completedAt &&
+      !this.store.db
+        .prepare(
+          'SELECT 1 FROM awaited_replies WHERE session=? AND turn=? UNION ALL SELECT 1 FROM watches WHERE session=? AND turn=?',
+        )
+        .get(session, turn.id, session, turn.id)
+    ) {
+      const target = this.store.targets(session)[0];
+      if (!target) return;
+      const activity = this.store.db
+        .prepare('SELECT updated FROM conversation_activity WHERE channel=? AND root=?')
+        .get(target.channel, target.root);
+      if (activity && (turn.completedAt + 1) * 1000 <= Number(activity.updated)) return;
+    }
     const last = turn.items?.findLast((i: any) => i.type === 'agentMessage' && i.text);
     if (last) {
       // Reconnect does not replay routine progress; it restores only a final result or a genuine request.

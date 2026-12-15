@@ -130,3 +130,41 @@ test('a fast final answer received before the delivery RPC result is not lost in
   assert.match(s.outgoing()[0].text, /browser reconnection cases/);
   s.close();
 });
+
+test('newly selected threads do not receive historical completions, pending replies keep their thread', async () => {
+  const { s, n } = setup();
+  const snapshot = {
+    turns: [
+      {
+        id: 'turn',
+        status: 'completed',
+        completedAt: 1,
+        items: [{ type: 'agentMessage', id: 'answer', text: 'Result' }],
+      },
+    ],
+  };
+  await n.recover('a', snapshot);
+  assert.equal(s.outgoing().length, 0);
+  s.expectReply('a', 'turn', 'D', 'root', 'request');
+  s.bind('D', 'newer', 'a');
+  await n.recover('a', snapshot);
+  assert.deepEqual(
+    s.outgoing().map((r) => r.root),
+    ['root'],
+  );
+  s.close();
+});
+test('a session switch during notification lookup cannot send to the new conversation', async () => {
+  const { s } = setup();
+  const n = new Notifications(
+    s,
+    () => new Voice(),
+    async () => {
+      s.bind('D', 'root', 'other');
+      return 'original';
+    },
+  );
+  await n.handle(message('slow', 'Can you confirm?'));
+  assert.equal(s.outgoing().length, 0);
+  s.close();
+});
