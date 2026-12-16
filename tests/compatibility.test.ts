@@ -16,24 +16,24 @@ test('compatibility warning survives restart and follows version changes without
     let notices = new CompatibilityNotices(store);
     notices.observe(config, '0.170.0', voice);
     assert.equal(store.outgoing().length, 0);
-    const id = notices.observe(config, '0.178.0', voice)!;
-    notices.observe(config, '0.178.0', voice);
+    const id = notices.observe(config, '0.999.0', voice)!;
+    notices.observe(config, '0.999.0', voice);
     assert.equal(store.outgoing().length, 1);
     const row = store.outgoing()[0];
     assert.equal(row.channel, 'D1');
     assert.equal(row.root, '');
-    assert.match(row.text, /disabled.*discussion.*0\.178\.0.*status.*sessions/);
+    assert.match(row.text, /disabled.*discussion.*0\.999\.0.*status.*sessions/);
     store.close();
     store = new Store(path);
     notices = new CompatibilityNotices(store);
-    assert.equal(notices.observe(config, '0.178.0', voice), id);
+    assert.equal(notices.observe(config, '0.999.0', voice), id);
     store.sent(id);
-    new CompatibilityNotices(store).observe(config, '0.178.0', voice);
+    new CompatibilityNotices(store).observe(config, '0.999.0', voice);
     assert.equal(store.outgoing().length, 0);
     notices.observe(config, '0.170.0', voice);
     assert.match(store.outgoing()[0].text, /available again/);
     store.sent(store.outgoing()[0].id);
-    assert.notEqual(notices.observe(config, '0.178.0', voice), id);
+    assert.notEqual(notices.observe(config, '0.999.0', voice), id);
     assert.equal(store.outgoing().length, 1);
   } finally {
     store.close();
@@ -53,5 +53,19 @@ test('unpaired channels stay silent and obsolete unsent warnings are retired', (
   assert.match(store.outgoing()[0].text, /desactivado.*0\.179\.0/);
   notices.observe(config, '0.170.0', voice);
   assert.equal(store.outgoing().length, 0);
+  store.close();
+});
+
+test('an upgrade of Pigeon alone restores discussion on 0.178.0 and announces it once', () => {
+  const store = new Store(':memory:');
+  store.db.exec(
+    'CREATE TABLE compatibility_notices(recipient TEXT PRIMARY KEY, version TEXT, notice TEXT)',
+  );
+  store.db
+    .prepare('INSERT INTO compatibility_notices VALUES(?,?,?)')
+    .run(JSON.stringify(['T', 'U', 'D1']), '0.178.0', 'old-warning');
+  for (let n = 0; n < 2; n++) new CompatibilityNotices(store).observe(config, '0.178.0', voice);
+  assert.equal(store.outgoing().length, 1);
+  assert.match(store.outgoing()[0].text, /available again.*0\.178\.0/);
   store.close();
 });
