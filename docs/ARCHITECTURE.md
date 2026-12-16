@@ -34,7 +34,7 @@ Routine status uses actual runtime state/test output with no model turn. Unknown
 
 ## Native forks and isolation
 
-On verified daemon **0.170.0**, Pigeon uses ordinary `thread/fork`, `lastTurnId` at a completed boundary, `excludeTurns: true`, and an ephemeral independent identity. Prediction mode is unsuitable because it inherits tools and disallows configuration overrides. `deferGoalContinuation` is incompatible with ephemeral forks; Pigeon instead disables goals in the branch configuration.
+On verified daemons **0.170.0 and 0.178.0**, Pigeon uses ordinary `thread/fork`, `lastTurnId` at a completed boundary, `excludeTurns: true`, and an ephemeral independent identity. Prediction mode is unsuitable because it inherits tools and disallows configuration overrides. `deferGoalContinuation` is incompatible with ephemeral forks; Pigeon instead disables goals in the branch configuration.
 
 A branch runs from a Pigeon-owned empty directory with read-only permissions, local-tool network access disabled, and approval policy `never`. Shell execution, MCP, apps, plugins, hooks, collaboration, code mode, and goal continuation are disabled. The returned sandbox and approval policy are checked before starting a conversational turn; the external-tool catalog must be empty. Client-side tool/approval requests from branches are rejected. Every conversational turn reapplies the read-only sandbox. A returned main-thread ID is rejected rather than reused as a fork.
 

@@ -130,7 +130,7 @@ export class CodexRpc extends EventEmitter {
       });
       ws.send(JSON.stringify({ method: 'initialized' }));
       this.ready = true;
-      this.version = /^(?:pigeon|codex[^/]*)\/([\d.]+)/.exec(info.userAgent || '')?.[1];
+      this.version = /^(?:pigeon|codex[^/]*)\/([^\s]+)/.exec(info.userAgent || '')?.[1];
       return info;
     } catch (e) {
       ws.terminate();

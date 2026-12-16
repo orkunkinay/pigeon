@@ -308,3 +308,72 @@ test('a persisted branch is never reused without a current-connection subscripti
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('0.178.0 never reuses branches that failed isolation or external resource checks', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pigeon-isolation-'));
+  const store = new Store(':memory:');
+  store.bind('D', 'question', 'main');
+  const retired: string[] = [];
+  let created = 0,
+    started = 0;
+  const rpc = {
+    connected: true,
+    version: '0.178.0',
+    async call(method: string, p: any) {
+      if (method === 'config/read') return { config: {} };
+      if (method === 'thread/start') {
+        for (const name of [
+          'shell_tool',
+          'image_generation',
+          'view_image',
+          'browser_use',
+          'in_app_browser',
+          'tool_suggest',
+        ])
+          assert.equal(p.config['features.' + name], false);
+        return {
+          cwd: p.cwd,
+          thread: { id: 'branch' + ++created, ephemeral: true, status: { type: 'idle' } },
+          approvalPolicy: 'never',
+          sandbox: { type: 'readOnly', networkAccess: created === 1 },
+        };
+      }
+      if (method === 'mcpServerStatus/list')
+        return { data: [{ tools: {}, resources: [{ name: 'private' }] }] };
+      if (method === 'thread/unsubscribe') {
+        retired.push(p.threadId);
+        return {};
+      }
+      if (method === 'turn/start') started++;
+      throw Error('Unexpected call ' + method);
+    },
+  };
+  const manager = new Discussions(
+    store,
+    rpc as any,
+    { context: async () => ({ facts: 'Fixture' }) } as any,
+    () => new Voice(),
+    root,
+  );
+  try {
+    for (const id of ['one', 'two']) {
+      manager.enqueue({ id, channel: 'D', root: 'question', text: 'What happened?' }, {
+        id: 'main',
+      } as any);
+      await manager.tick();
+      for (
+        let n = 0;
+        n < 100 && store.db.prepare("SELECT 1 FROM discussion_jobs WHERE status='running'").get();
+        n++
+      )
+        await new Promise((r) => setTimeout(r, 5));
+    }
+    assert.deepEqual(retired, ['branch1', 'branch2']);
+    assert.equal(started, 0);
+    assert.equal(store.db.prepare('SELECT fork FROM discussions').get()?.fork, null);
+  } finally {
+    await manager.close();
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

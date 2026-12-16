@@ -56,7 +56,7 @@ test('response boundary refuses malformed frames without consuming a pending req
     ws.on('message', (raw) => {
       const m = JSON.parse(String(raw));
       if (m.method === 'initialize')
-        ws.send(JSON.stringify({ id: m.id, result: { userAgent: 'pigeon/0.177.4' } }));
+        ws.send(JSON.stringify({ id: m.id, result: { userAgent: 'pigeon/0.178.0-beta.1 test' } }));
       if (m.method === 'initialized')
         ws.send(
           JSON.stringify({
@@ -73,6 +73,11 @@ test('response boundary refuses malformed frames without consuming a pending req
   const received = new Promise<void>((r) => rpc.once('request', () => r()));
   try {
     await rpc.connect(sock);
+    assert.equal(
+      rpc.version,
+      '0.178.0-beta.1',
+      'a pre-release must not inherit the stable isolation profile',
+    );
     await received;
     assert.throws(() => rpc.respond(900, {}));
     assert.throws(() => rpc.send({ id: 900, result: {} }));

@@ -220,3 +220,9 @@ Native goal resume/pause is distinct from ordinary task continuation. See [nativ
 Native responses are validated before transport. Submissions and closures retain an unknown winner on stock Codex; request-specific Slack threads reject late answers and retire controls. MCP questions remain Slack-only. See [arbitration guarantees and limits](ARBITRATION.md).
 
 Arbitration verification adds 20 real shared-daemon cases and separate real Slack/CLI tests for both answer orders, simultaneous conflicting input, and actual companion restarts while a question and an approval were pending. See [evidence and harness limitations](ARBITRATION.md). No winner-specific receipt is claimed.
+
+### Discussion on daemon 0.178.0
+
+On 2026-12-16, a disposable main session on the managed macOS daemon exercised both discussion paths through the production discussion manager with a local SQLite outbox. A context snapshot and a native fork each answered two questions with the expected marker. The main retained only its seed turn. The branches reported ephemeral identities, the requested empty working directory, read-only permissions, networking off, approval policy `never`, and no exposed MCP tools or resources.
+
+The matching 0.178.0 vendor binary denied a real `touch` under its read-only sandbox. A separate fork reported a rejected patch and the target remained absent. The model's own tool inventory is diagnostic only. The sandbox and per-branch checks enforce the restrictions. This check does not certify other daemon releases, approval arbitration or cold recovery.
