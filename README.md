@@ -116,6 +116,12 @@ See [routing and recovery](docs/ARCHITECTURE.md) and [personality and conversati
 
 ## Compatibility and boundaries
 
+If Pigeon can’t verify discussion isolation for your Codex version, it sends a
+Slack DM explaining why read-only discussion is disabled. You can still use
+`status` and `sessions`. Pigeon announces the limitation once per version change,
+including on first connection, and tells you when discussion becomes available again.
+Reconnecting or restarting on the same version does not repeat the warning.
+
 - **Implemented and verified:** shared-daemon discovery; same-session Slack conversation;
   active-turn steering; native command approval; structured input in Plan mode;
   explicit session selection; local Keychain storage; LaunchAgent startup and bridge restart.

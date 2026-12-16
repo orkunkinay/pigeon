@@ -59,6 +59,9 @@ const en = {
   excerptNote: 'Excerpt — ask for the full reply if you need it.',
   paired: 'We’re connected. Send “sessions” and pick the project you want to talk to.',
   choose: 'Which project are we talking about? Pick one below; this thread will stay connected.',
+  discussionDisabled:
+    'Pigeon has disabled read-only discussion on Codex{version} because isolation hasn’t been verified for this runtime. You can still send “status” for a progress update or “sessions” to choose a session.',
+  discussionRestored: 'Read-only discussion is available again on Codex{version}.',
   noSessions:
     'I can’t see a live Codex session yet. Open Codex normally; private runtimes aren’t reachable here.',
   connected: 'Connected to {project}. You can talk to Codex in this thread.',
@@ -177,6 +180,10 @@ const es: Record<Phrase, string> = {
   excerptNote: 'Extracto: puedes pedir la respuesta completa.',
   paired: 'Ya estamos conectados. Escribe “sessions” y elige el proyecto.',
   choose: '¿De qué proyecto hablamos? Elige uno; este hilo seguirá conectado.',
+  discussionDisabled:
+    'Pigeon ha desactivado las conversaciones de solo lectura en Codex{version} porque no se ha verificado su aislamiento. Puedes enviar “status” para ver el progreso o “sessions” para elegir una sesión.',
+  discussionRestored:
+    'Las conversaciones de solo lectura vuelven a estar disponibles en Codex{version}.',
   noSessions:
     'Todavía no veo una sesión activa de Codex. Abre Codex normalmente; los entornos privados no son accesibles aquí.',
   connected: 'Conectado a {project}. Puedes hablar con Codex en este hilo.',
@@ -279,6 +286,9 @@ const tr: Record<Phrase, string> = {
   excerptNote: 'Alıntı — istersen yanıtın tamamını sorabilirsin.',
   paired: 'Bağlandık. “sessions” yazıp konuşmak istediğin projeyi seçebilirsin.',
   choose: 'Hangi projeden bahsediyoruz? Aşağıdan seç; bu başlık bağlı kalacak.',
+  discussionDisabled:
+    'Pigeon, yalıtım doğrulanmadığı için Codex{version} üzerinde salt okunur sohbeti devre dışı bıraktı. Durumu görmek için “status”, oturum seçmek için “sessions” yazabilirsin.',
+  discussionRestored: 'Codex{version} üzerinde salt okunur sohbet yeniden kullanılabilir.',
   noSessions:
     'Henüz canlı bir Codex oturumu göremiyorum. Codex’i normal şekilde aç; özel çalışma ortamlarına buradan erişilemiyor.',
   connected: '{project} projesine bağlandık. Bu başlıkta Codex ile konuşabilirsin.',

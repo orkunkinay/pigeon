@@ -1,3 +1,4 @@
+import { discussionVerified } from './compatibility.js';
 import { Handoffs } from './handoffs.js';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, mkdir, rmdir } from 'node:fs/promises';
@@ -205,7 +206,7 @@ export class Discussions {
     if (this.store.binding(row.channel, row.root) !== row.main)
       throw Error('Discussion mapping changed');
     // Tool disabling and sandbox behavior were probed on this daemon version. Unknown versions fail closed.
-    if (this.rpc.version !== '0.170.0')
+    if (!discussionVerified(this.rpc.version))
       throw Error('Read-only fork isolation is not verified for this runtime version');
     const session: Session = JSON.parse(row.session);
     const context = await this.observation.context(session);

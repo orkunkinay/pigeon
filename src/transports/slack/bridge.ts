@@ -1,3 +1,5 @@
+import { discussionVerified } from '../../core/compatibility.js';
+import { CompatibilityNotices } from './compatibility.js';
 import bolt from '@slack/bolt';
 import { WebClient } from '@slack/web-api';
 import { randomUUID } from 'node:crypto';
@@ -53,6 +55,7 @@ export class SlackBridge {
   readonly recovery: SessionRecovery;
   readonly controller: MainController;
   readonly selectors: Selectors;
+  private readonly compatibility: CompatibilityNotices;
   private botUser?: string;
   private promptClient: WebClient;
   private nextHistoryAt = 0;
@@ -67,6 +70,7 @@ export class SlackBridge {
   ) {
     this.voice = new Voice(config.personality);
     this.selectors = new Selectors(store);
+    this.compatibility = new CompatibilityNotices(store);
     this.observation = new Observation(store, this.adapter);
     this.discussions = new Discussions(store, this.rpc, this.observation, () => this.voice);
     this.recovery = new SessionRecovery(this.adapter, (id) => this.discussions.owns(id), store);
@@ -291,7 +295,7 @@ export class SlackBridge {
         ? {
             ...result,
             runtime_version: this.rpc.version || null,
-            discussion_profile_verified: this.rpc.version === '0.170.0',
+            discussion_profile_verified: discussionVerified(this.rpc.version),
             current_session_id: call.session || null,
             native_goal: nativeGoal || null,
             arbitration: {
@@ -806,6 +810,14 @@ export class SlackBridge {
           this.backoff = Math.min(30000, this.backoff * 2);
         }
       }
+      let currentNotice: string | null | undefined;
+      if (this.rpc.connected) {
+        try {
+          currentNotice = this.compatibility.observe(this.config, this.rpc.version, this.voice);
+        } catch {
+          failure('compatibility_notice');
+        }
+      }
       this.store.expireQueued();
       if (this.config.userId) await this.drainInbox();
       if (Date.now() >= this.nextHistoryAt) {
@@ -858,7 +870,18 @@ export class SlackBridge {
           failure('selector_edit');
         }
       }
-      for (const row of Date.now() >= this.nextPostAt ? this.store.outgoing().slice(0, 1) : []) {
+      for (const row of Date.now() >= this.nextPostAt
+        ? this.store
+            .outgoing()
+            .filter(
+              (row) =>
+                !row.id.startsWith('compatibility:') ||
+                (this.rpc.connected &&
+                  row.id === currentNotice &&
+                  row.channel === this.config.dmChannel),
+            )
+            .slice(0, 1)
+        : []) {
         try {
           if (row.id.startsWith('approval:')) {
             const current = this.store.db
@@ -904,7 +927,7 @@ export class SlackBridge {
           codex: this.rpc.connected,
           runtimeVersion: this.rpc.version,
           lastRecovery: this.recovery.operations.diagnostics()[0] || null,
-          discussionProfileVerified: this.rpc.version === '0.170.0',
+          discussionProfileVerified: discussionVerified(this.rpc.version),
           paired: !!this.config.userId,
           slack: this.slackConnected,
         }),

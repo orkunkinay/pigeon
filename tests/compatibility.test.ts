@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Store } from '../src/store.js';
+import { CompatibilityNotices } from '../src/transports/slack/compatibility.js';
+import { Voice } from '../src/conversation/voice.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const config = { teamId: 'T', userId: 'U', dmChannel: 'D1', codexBin: 'codex' };
+const voice = new Voice({ proactiveness: 'quiet' });
+test('compatibility warning survives restart and follows version changes without reconnect spam', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pigeon-compat-'));
+  const path = join(dir, 'db');
+  let store = new Store(path);
+  try {
+    let notices = new CompatibilityNotices(store);
+    notices.observe(config, '0.170.0', voice);
+    assert.equal(store.outgoing().length, 0);
+    const id = notices.observe(config, '0.178.0', voice)!;
+    notices.observe(config, '0.178.0', voice);
+    assert.equal(store.outgoing().length, 1);
+    const row = store.outgoing()[0];
+    assert.equal(row.channel, 'D1');
+    assert.equal(row.root, '');
+    assert.match(row.text, /disabled.*discussion.*0\.178\.0.*status.*sessions/);
+    store.close();
+    store = new Store(path);
+    notices = new CompatibilityNotices(store);
+    assert.equal(notices.observe(config, '0.178.0', voice), id);
+    store.sent(id);
+    new CompatibilityNotices(store).observe(config, '0.178.0', voice);
+    assert.equal(store.outgoing().length, 0);
+    notices.observe(config, '0.170.0', voice);
+    assert.match(store.outgoing()[0].text, /available again/);
+    store.sent(store.outgoing()[0].id);
+    assert.notEqual(notices.observe(config, '0.178.0', voice), id);
+    assert.equal(store.outgoing().length, 1);
+  } finally {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test('unpaired channels stay silent and obsolete unsent warnings are retired', () => {
+  const store = new Store(':memory:');
+  const notices = new CompatibilityNotices(store);
+  notices.observe({ ...config, userId: undefined }, undefined, voice);
+  notices.observe({ ...config, dmChannel: 'C1' }, undefined, voice);
+  assert.equal(store.outgoing().length, 0);
+  notices.observe(config, undefined, voice);
+  assert.doesNotMatch(store.outgoing()[0].text, /undefined/);
+  notices.observe(config, '0.179.0', new Voice({ language: 'es' }));
+  assert.equal(store.outgoing().length, 1);
+  assert.match(store.outgoing()[0].text, /desactivado.*0\.179\.0/);
+  notices.observe(config, '0.170.0', voice);
+  assert.equal(store.outgoing().length, 0);
+  store.close();
+});
