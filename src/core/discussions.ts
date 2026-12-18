@@ -299,7 +299,7 @@ export class Discussions {
           created.sandbox.networkAccess !== false ||
           created.approvalPolicy !== 'never' ||
           created.thread.status.type !== 'idle' ||
-          (this.rpc.version === '0.178.0' &&
+          (this.rpc.version !== '0.170.0' &&
             (created.thread.ephemeral !== true || created.cwd !== cwd))
         )
           throw Error('Discussion isolation was not honored');
