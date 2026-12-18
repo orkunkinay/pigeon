@@ -20,7 +20,7 @@ The [live awareness proof](awareness-notify-proof.json) launched a fresh Codex s
 
 The skill and its supporting routing reference explain the implemented separation. Slack questions use observed status or a read-only branch. Explicit instructions use the main controller; a displayed proposal can supply a bounded handoff after assent. Native approval IDs and buttons go directly to their coordinator. Explicit continuation requests can recover saved conversations; the agent inspects partial work instead of replaying old operations.
 
-Model discussion is currently gated to daemon 0.170.0. Native forks inherit a completed boundary; reconstructed context is separately labelled when no boundary is available. Neither can execute project work or use the human messaging tools. See [architecture](ARCHITECTURE.md) and [live proof](live-fork-proof.json).
+Model discussion is available on verified daemons 0.170.0, 0.178.0, and 0.179.0. Native forks inherit a completed boundary; reconstructed context is separately labelled when no boundary is available. Neither can execute project work or use the human messaging tools. See [architecture](ARCHITECTURE.md) and [live proof](live-fork-proof.json).
 
 ## Tools
 

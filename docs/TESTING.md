@@ -226,3 +226,19 @@ Arbitration verification adds 20 real shared-daemon cases and separate real Slac
 On 2026-12-16, a disposable main session on the managed macOS daemon exercised both discussion paths through the production discussion manager with a local SQLite outbox. A context snapshot and a native fork each answered two questions with the expected marker. The main retained only its seed turn. The branches reported ephemeral identities, the requested empty working directory, read-only permissions, networking off, approval policy `never`, and no exposed MCP tools or resources.
 
 The matching 0.178.0 vendor binary denied a real `touch` under its read-only sandbox. A separate fork reported a rejected patch and the target remained absent. The model's own tool inventory is diagnostic only. The sandbox and per-branch checks enforce the restrictions. This check does not certify other daemon releases, approval arbitration or cold recovery.
+
+### Discussion on daemon 0.179.0
+
+On 2026-12-18, the production discussion manager ran against the managed
+macOS daemon with a disposable main session and a local SQLite outbox. Both an
+ephemeral context snapshot and a native fork answered an initial question and a
+follow-up with the expected markers. Each branch started idle in its assigned
+directory with a read-only sandbox, networking disabled, approval policy
+`never`, and no exposed MCP tools, resources, or resource templates. The main
+session retained its single seed turn.
+
+A separate run of the matching 0.179.0 binary's `:read-only` sandbox denied a
+real `touch` and left the target absent. Regression tests cover rejecting
+non-ephemeral branches, a mismatched working directory, a network-enabled
+sandbox, a nonempty MCP resource catalog, and unverified daemon versions.
+The live discussion check used a local outbox.

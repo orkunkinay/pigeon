@@ -129,7 +129,7 @@ Reconnecting or restarting on the same version does not repeat the warning.
   than arbitrary semantic milestones; one-question structured input; command approvals with
   a complete displayable command and no additional permission bundle; reconnect catch-up of
   the latest turn only. See [compatibility](docs/COMPATIBILITY.md).
-- **Implemented and verified on daemon 0.170.0:** native discussion forks, follow-up continuity, non-interfering Slack questions, and cold recovery of the original conversation.
+- **Implemented and verified:** restricted discussion on daemons 0.170.0, 0.178.0, and 0.179.0. Live Slack fork continuity and cold recovery were verified on 0.170.0.
 - **Experimental:** the Codex daemon/control protocol itself, cross-version behavior, the live-only join race, and
   recovery after a Codex daemon restart. Pigeon does not restart Codex during installation.
 - **Unsupported:** attaching to arbitrary private stdio/embedded runtimes; generic terminal

@@ -70,7 +70,7 @@ network-disabled sandbox permissions and approval policy `never`. Shell, MCP, ap
 plugins, hooks, collaboration, web search, and goals are disabled by runtime
 configuration; client-side tool/approval calls from owned branches are rejected.
 Returned permissions and tool catalog are checked before starting a discussion turn.
-Unknown runtime versions fail closed; the verified profile is daemon 0.170.0.
+Unknown runtime versions fail closed. Discussion isolation is verified on daemons 0.170.0, 0.178.0, and 0.179.0.
 Model inference still uses Codex's configured backend and existing quota.
 
 Prompt instructions supplement these restrictions; they do not constitute isolation.

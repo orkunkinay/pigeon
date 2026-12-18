@@ -26,7 +26,7 @@ Codex registration respects `CODEX_HOME`; skill discovery is verified through Co
 with global skills installed in `~/.agents/skills/pigeon` on the supported setup.
 Tokens stay in macOS Keychain; do not put tokens in configuration or environment logs.
 
-The verified discussion isolation profile is daemon 0.170.0. `status` reports the
+Discussion isolation is verified on daemons 0.170.0, 0.178.0, and 0.179.0. `status` reports the
 runtime version/profile, and `doctor` identifies unavailable shared runtime control.
 Unknown versions retain read-only deterministic status and reject model discussion.
 A CLI version alone does not prove that its running shared daemon matches.

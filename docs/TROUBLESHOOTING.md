@@ -35,7 +35,7 @@ removing its runtime directory.
 
 ## Discussion and saved recovery
 
-- `pigeon status` reports the daemon version and whether the verified discussion profile is available. Model discussion is currently supported on daemon 0.170.0; unknown versions retain deterministic status and fail closed. Reinstalling cannot turn an unverified runtime into a verified one.
+- `pigeon status` reports the daemon version and whether the verified discussion profile is available. Model discussion is supported on daemons 0.170.0, 0.178.0, and 0.179.0; unknown versions retain deterministic status and fail closed. Reinstalling cannot turn an unverified runtime into a verified one.
 - A discussion failure never falls through into a main instruction. Try a fresh status query or repeat the question; incomplete discussion jobs are not silently replayed after a crash.
 - `native-fork` and `context-snapshot` are different diagnostic modes. The latter has limited supplied history. A tool-free branch may lack information needed to inspect arbitrary files.
 - A saved conversation is not necessarily a stopped process: another private runtime may own it. Writer-lock failure requires returning to that runtime or stopping it legitimately. Pigeon never removes a lock.

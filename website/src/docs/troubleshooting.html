@@ -41,7 +41,7 @@ $ node dist/cli.js sessions
 <details id="conflict"><summary>Ownership conflict or “Pigeon is already running”</summary><div>
 <p>An atomic lock prevents two Pigeon consumers. Stop the service before pairing manually, and do not run <code>daemon</code> while the LaunchAgent is active.</p></div></details>
 <details id="fork"><summary>“Conversational fork unavailable”</summary><div>
-<p>Run <code>pigeon status</code> to inspect the discussion profile. Only daemon 0.170.0 has a verified isolation profile. Unknown versions fail closed; deterministic observed status remains available. Check shared runtime connectivity and use <code>pigeon setup</code> to upgrade owned integration files. See <a href="routing.html">routing</a>.</p></div></details>
+<p>Run <code>pigeon status</code> to inspect the discussion profile. Daemons 0.170.0, 0.178.0, and 0.179.0 have verified isolation profiles. Unknown versions fail closed; deterministic observed status remains available. Check shared runtime connectivity and use <code>pigeon setup</code> to upgrade owned integration files. See <a href="routing.html">routing</a>.</p></div></details>
 <details id="skill-mcp"><summary>Skill not discovered, or MCP registration failed</summary><div>
 <p><code>doctor</code> prints <code>skillDiscovered</code> and <code>mcpToolsVerified</code>. Run <code>install-agent</code> to repair. Setup refuses to overwrite a <code>pigeon</code> skill or MCP server it does not own, or an edited <code>pigeon:begin</code> block in <code>AGENTS.md</code>. Review and remove it manually, then rerun. Skills load in new sessions, so restart an old one.</p>
 {{sh:terminal}}
